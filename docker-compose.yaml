@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ./artifacts/models:/app/artifacts/models
+    environment:
+      - PYTHONPATH=/app
+    command: uvicorn src.serving.api:app --host 0.0.0.0 --port 8000 --reload
+
+  trainer:
+    build: .
+    volumes:
+      - .:/app
+      - ./data:/app/data
+    environment:
+      - PYTHONPATH=/app
+      - DISABLE_MLFLOW=1
+      # Pass through API tokens if needed
+      - ZTF_API_TOKEN=${ZTF_API_TOKEN}
+      - TESS_API_TOKEN=${TESS_API_TOKEN}
+      - MAST_API_TOKEN=${MAST_API_TOKEN}
+    command: python scripts/train_model.py --epochs 10

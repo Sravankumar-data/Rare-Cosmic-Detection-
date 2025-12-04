@@ -1,0 +1,151 @@
+schema: '2.0'
+stages:
+  ingest_ztf:
+    cmd: python scripts/ingest_stream.py --source ztf --limit 25
+    deps:
+    - path: configs/base.yaml
+      hash: md5
+      md5: ae4563dc2bae0c64f03b3e7e89acc33c
+      size: 1850
+    - path: scripts/ingest_stream.py
+      hash: md5
+      md5: 2d56f1264248e46c0c47cfc92a52eacd
+      size: 8317
+    - path: src/data_ingestion
+      hash: md5
+      md5: 8665eb31b85e9a5b32933b3016ca965b.dir
+      size: 102128
+      nfiles: 18
+    outs:
+    - path: data/raw/ztf
+      hash: md5
+      md5: c270d123961974ac71e0a8eb4aaa7ca3.dir
+      size: 9839
+      nfiles: 26
+  build_ztf_features:
+    cmd: python scripts/build_ztf_features.py data/raw/ztf --output-dir 
+      data/processed/ztf
+    deps:
+    - path: data/raw/ztf
+      hash: md5
+      md5: c270d123961974ac71e0a8eb4aaa7ca3.dir
+      size: 9839
+      nfiles: 26
+    - path: scripts/build_ztf_features.py
+      hash: md5
+      md5: ca5918ef924bcbdee139faf6b394c65b
+      size: 3650
+    outs:
+    - path: data/processed/ztf
+      hash: md5
+      md5: 7af4c6ae78e6d48022388a0813891dc1.dir
+      size: 4478
+      nfiles: 1
+  ingest_tess:
+    cmd: python scripts/ingest_stream.py --source tess --limit 25
+    deps:
+    - path: configs/base.yaml
+      hash: md5
+      md5: ae4563dc2bae0c64f03b3e7e89acc33c
+      size: 1850
+    - path: scripts/ingest_stream.py
+      hash: md5
+      md5: 2d56f1264248e46c0c47cfc92a52eacd
+      size: 8317
+    - path: src/data_ingestion
+      hash: md5
+      md5: 8665eb31b85e9a5b32933b3016ca965b.dir
+      size: 102128
+      nfiles: 18
+    outs:
+    - path: data/raw/tess
+      hash: md5
+      md5: 21b4e76ec9ef84bf400a51954eeb5062.dir
+      size: 564844
+      nfiles: 26
+  build_tess_features:
+    cmd: python scripts/build_tess_features.py data/raw/tess --output-dir 
+      data/processed/tess
+    deps:
+    - path: data/raw/tess
+      hash: md5
+      md5: 21b4e76ec9ef84bf400a51954eeb5062.dir
+      size: 564844
+      nfiles: 26
+    - path: scripts/build_tess_features.py
+      hash: md5
+      md5: f24a9ad1600fcbc92be2d3cac21a1bd5
+      size: 3072
+    outs:
+    - path: data/processed/tess
+      hash: md5
+      md5: c3c59555ab5af05049b5bb53a10d0f8c.dir
+      size: 7952
+      nfiles: 1
+  ingest_mast:
+    cmd: python scripts/ingest_stream.py --source mast --limit 25
+    deps:
+    - path: configs/base.yaml
+      hash: md5
+      md5: ae4563dc2bae0c64f03b3e7e89acc33c
+      size: 1850
+    - path: scripts/ingest_stream.py
+      hash: md5
+      md5: 2d56f1264248e46c0c47cfc92a52eacd
+      size: 8317
+    - path: src/data_ingestion
+      hash: md5
+      md5: 8665eb31b85e9a5b32933b3016ca965b.dir
+      size: 102128
+      nfiles: 18
+    outs:
+    - path: data/raw/mast
+      hash: md5
+      md5: e19ee20d997600d0bf1200e2a5179cdd.dir
+      size: 4271
+      nfiles: 26
+  build_mast_features:
+    cmd: python scripts/build_mast_features.py data/raw/mast --output-dir 
+      data/processed/mast
+    deps:
+    - path: data/raw/mast
+      hash: md5
+      md5: e19ee20d997600d0bf1200e2a5179cdd.dir
+      size: 4271
+      nfiles: 26
+    - path: scripts/build_mast_features.py
+      hash: md5
+      md5: e13c69a8fcd6f64f99c7b4064610c15b
+      size: 2702
+    outs:
+    - path: data/processed/mast
+      hash: md5
+      md5: 430d48411e9a1320225e84edfd972a8b.dir
+      size: 5517
+      nfiles: 1
+  train_model:
+    cmd: python scripts/train_model.py --epochs 10
+    deps:
+    - path: data/processed/mast
+      hash: md5
+      md5: 430d48411e9a1320225e84edfd972a8b.dir
+      size: 5517
+      nfiles: 1
+    - path: data/processed/tess
+      hash: md5
+      md5: c3c59555ab5af05049b5bb53a10d0f8c.dir
+      size: 7952
+      nfiles: 1
+    - path: data/processed/ztf
+      hash: md5
+      md5: 7af4c6ae78e6d48022388a0813891dc1.dir
+      size: 4478
+      nfiles: 1
+    - path: scripts/train_model.py
+      hash: md5
+      md5: ca77e33edb0bd0889fea5a2de31e5b06
+      size: 3137
+    - path: src/datasets/parquet_dataset.py
+      hash: md5
+      md5: 8caf5bdfefc4c6e428aaed1bf67c71ad
+      size: 6011

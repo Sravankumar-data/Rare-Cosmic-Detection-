@@ -1,0 +1,15 @@
+artifact_uri: file:///Users/balichaksuman/Desktop/avatar/mlruns/360857306824950434/9e3b87eb745f4977ad939385694a8fef/artifacts
+end_time: 1763727918749
+entry_point_name: ''
+experiment_id: '360857306824950434'
+lifecycle_stage: active
+run_id: 9e3b87eb745f4977ad939385694a8fef
+run_name: fewshot-protonet-training
+run_uuid: 9e3b87eb745f4977ad939385694a8fef
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1763727917843
+status: 3
+tags: []
+user_id: balichaksuman

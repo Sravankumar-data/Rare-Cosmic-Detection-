@@ -1,0 +1,4 @@
+[core]
+    remote = cosmic-storage
+['remote "cosmic-storage"']
+    url = s3://placeholder-cosmic-events

@@ -1,0 +1,54 @@
+stages:
+  ingest_ztf:
+    cmd: python scripts/ingest_stream.py --source ztf --limit 25
+    deps:
+      - configs/base.yaml
+      - scripts/ingest_stream.py
+      - src/data_ingestion
+    outs:
+      - data/raw/ztf
+  build_ztf_features:
+    cmd: python scripts/build_ztf_features.py data/raw/ztf --output-dir data/processed/ztf
+    deps:
+      - scripts/build_ztf_features.py
+      - data/raw/ztf
+    outs:
+      - data/processed/ztf
+  ingest_tess:
+    cmd: python scripts/ingest_stream.py --source tess --limit 25
+    deps:
+      - configs/base.yaml
+      - scripts/ingest_stream.py
+      - src/data_ingestion
+    outs:
+      - data/raw/tess
+  build_tess_features:
+    cmd: python scripts/build_tess_features.py data/raw/tess --output-dir data/processed/tess
+    deps:
+      - scripts/build_tess_features.py
+      - data/raw/tess
+    outs:
+      - data/processed/tess
+  ingest_mast:
+    cmd: python scripts/ingest_stream.py --source mast --limit 25
+    deps:
+      - configs/base.yaml
+      - scripts/ingest_stream.py
+      - src/data_ingestion
+    outs:
+      - data/raw/mast
+  build_mast_features:
+    cmd: python scripts/build_mast_features.py data/raw/mast --output-dir data/processed/mast
+    deps:
+      - scripts/build_mast_features.py
+      - data/raw/mast
+    outs:
+      - data/processed/mast
+  train_model:
+    cmd: python scripts/train_model.py --epochs 10
+    deps:
+      - scripts/train_model.py
+      - src/datasets/parquet_dataset.py
+      - data/processed/ztf
+      - data/processed/tess
+      - data/processed/mast
