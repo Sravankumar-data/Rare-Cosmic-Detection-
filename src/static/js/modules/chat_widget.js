@@ -248,9 +248,9 @@ export class ChatWidget {
             this.robot = gltf.scene;
             this.scene.add(this.robot);
 
-            // Positioning for Full Body - LIFTED UP
-            this.robot.position.set(0, -1.9, 0); // Lifted from -2.5 to -1.9
-            this.robot.scale.set(0.6, 0.6, 0.6); // Slightly scaled down from 0.65
+            // Positioning for Full Body - LIFTED MORE
+            this.robot.position.set(0, -1.2, 0); // Lifted from -1.9 relative to -2.5 start
+            this.robot.scale.set(0.6, 0.6, 0.6); // Maintained scale
 
             this.mixer = new THREE.AnimationMixer(this.robot);
             const clips = gltf.animations;
