@@ -150,13 +150,12 @@
     </div>
 
     <script type="module">
-        import { App } from './src/static/js/app.js?v=35';
+        import './src/static/js/app.js?v=35'; // Import main app logic (runs automatically)
         import { ChatWidget } from './src/static/js/modules/chat_widget.js';
 
-        window.app = new App();
-        window.chat = new ChatWidget(); // Initialize AI Avatar
+        // Initialize AI Avatar
+        window.chat = new ChatWidget(); 
     </script>
 </body>
 
 </html>
-```
