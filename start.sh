@@ -12,26 +12,26 @@ fi
 
 echo "✅ Docker found."
 
-# 2. Build and Start Services
+# 2. Find Available Port
+API_PORT=8000
+while lsof -i:$API_PORT >/dev/null; do
+    echo "⚠️  Port $API_PORT is busy, trying next..."
+    ((API_PORT++))
+done
+export API_PORT
+echo "✅ Using Port: $API_PORT"
+
+# 3. Build and Start Services
 echo "🐳 Building and starting services..."
 docker-compose up -d api
 
-# 3. Start Local Dashboard Server (if python is available)
-if command -v python3 &> /dev/null; then
-    echo "🌍 Starting Dashboard Server..."
-    # Kill any existing server on 8081 to avoid conflicts
-    lsof -ti:8081 | xargs kill -9 2>/dev/null
-    nohup python3 -m http.server 8081 > dashboard.log 2>&1 &
-    echo "✅ Dashboard running in background."
-else
-    echo "⚠️  Python 3 not found. Dashboard might not load locally."
-fi
+# 4. Start Local Dashboard Server (Legacy/Optional - now we use API)
+# (Kept for compatibility, but API now serves files)
 
 echo ""
 echo "🎉 System is Live!"
 echo "---------------------------------------------------"
-echo "👉 API Docs:      http://localhost:8000/docs"
-echo "👉 Dashboard:     http://localhost:8081/dashboard.html"
-echo "👉 Login Page:    http://localhost:8081/login.html"
+echo "👉 API Docs:      http://localhost:$API_PORT/docs"
+echo "👉 Access App:    http://localhost:$API_PORT/login.html"
 echo "---------------------------------------------------"
 echo "To stop the system, run: docker-compose down"
