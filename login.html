@@ -282,6 +282,10 @@
                 errorMsg.style.opacity = 1;
             } else {
                 fadeToAction('Jump', 0.2); // Celebrate!
+                // Set Auth Token
+                localStorage.setItem('isAuthenticated', 'true');
+                localStorage.setItem('username', usernameInput.value);
+
                 // Launch animation
                 setTimeout(() => {
                     if (particles) particles.material.opacity = 0.8;

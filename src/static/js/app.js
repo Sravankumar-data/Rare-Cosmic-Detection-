@@ -1,3 +1,7 @@
+// AUTH GUARD: Redirect to login if not authenticated
+if (!localStorage.getItem('isAuthenticated')) {
+    window.location.href = 'login.html';
+}
 
 import { renderDashboard } from './modules/dashboard_view.js';
 import { renderPipeline } from './modules/pipeline_core.js';
