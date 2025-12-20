@@ -4,6 +4,7 @@ import { renderPipeline } from './modules/pipeline_core.js';
 import { renderDatasets } from './modules/dataset_view.js';
 import { renderProfile } from './modules/profile_view.js';
 import { GlobeView } from './modules/globe_view.js';
+import { ChatWidget } from './modules/chat_widget.js';
 
 // Central State Store
 export const store = {
@@ -262,3 +263,6 @@ function updateSolarStatus(msg, color) {
         readout.style.color = color;
     }
 }
+
+// Initialize AI Avatar Globally
+new ChatWidget();

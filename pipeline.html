@@ -109,9 +109,6 @@
     <script type="module">
         import { renderPipeline, updatePipelineValues } from './src/static/js/modules/pipeline_core.js?v=1002';
         import { store } from './src/static/js/app.js?v=4';
-        import { ChatWidget } from './src/static/js/modules/chat_widget.js';
-
-        new ChatWidget(); // Init AI
 
         // Wait for store to be ready then render
         const init = () => {
