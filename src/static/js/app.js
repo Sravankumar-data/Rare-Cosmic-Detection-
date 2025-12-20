@@ -265,4 +265,10 @@ function updateSolarStatus(msg, color) {
 }
 
 // Initialize AI Avatar Globally
-new ChatWidget();
+console.log("App.js: Initializing ChatWidget...");
+try {
+    new ChatWidget();
+    console.log("App.js: ChatWidget initialized.");
+} catch (err) {
+    console.error("App.js: Failed to init ChatWidget:", err);
+}

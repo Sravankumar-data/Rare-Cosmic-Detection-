@@ -1,5 +1,6 @@
 export class ChatWidget {
     constructor() {
+        console.log("ChatWidget: Constructor called");
         this.isOpen = false;
         this.scene = null;
         this.camera = null;
@@ -12,10 +13,12 @@ export class ChatWidget {
     }
 
     init() {
+        console.log("ChatWidget: Init sequence starting...");
         this.createStyles();
         this.createDOM();
         this.initThreeJS();
         this.bindEvents();
+        console.log("ChatWidget: Init complete.");
     }
 
     createStyles() {
