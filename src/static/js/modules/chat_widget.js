@@ -7,6 +7,7 @@ export class ChatWidget {
         this.robot = null;
         this.mixer = null;
         this.clock = new THREE.Clock();
+        this.controls = null;
         this.init();
     }
 
@@ -21,16 +22,18 @@ export class ChatWidget {
         const style = document.createElement('style');
         style.innerText = `
             #avatar-orb {
-                width: 120px; /* Bigger for 3D model */
-                height: 120px;
-                background: transparent; /* Transparent for 3D canvas */
-                cursor: pointer;
+                width: 140px; /* Increased for full body visibility */
+                height: 140px;
+                background: transparent;
+                cursor: grab; /* Indicates interactive 3D */
                 z-index: 9999;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                /* Remove CSS animation to let 3D handle movement */
-                /* animation: float 3s ease-in-out infinite; */ 
+            }
+            
+            #avatar-orb:active {
+                cursor: grabbing;
             }
 
             /* Fixed Position Fallback (if no sidebar) */
@@ -43,14 +46,13 @@ export class ChatWidget {
             /* Sidebar Mode */
             #avatar-orb.sidebar-mode {
                 margin-top: auto;
-                margin-left: -15px; /* Adjust for larger model center alignment */
+                margin-left: -20px; /* Center larger canvas */
                 margin-bottom: 20px;
                 position: relative;
             }
 
-            /* No Hover Scale for 3D Canvas, maybe just light filter */
             #avatar-orb:hover canvas {
-                filter: drop-shadow(0 0 10px rgba(0, 217, 255, 0.6));
+                filter: drop-shadow(0 0 15px rgba(0, 217, 255, 0.4));
             }
 
             #chat-window {
@@ -71,7 +73,7 @@ export class ChatWidget {
             
             #chat-window.right-aligned {
                 right: 30px;
-                bottom: 150px; /* Higher for big robot */
+                bottom: 160px;
             }
 
             #chat-window.left-aligned {
@@ -97,7 +99,6 @@ export class ChatWidget {
                 font-size: 1.2em;
             }
             
-            /* ... Chat UI styles same as before ... */
             .chat-messages {
                 flex: 1;
                 padding: 15px;
@@ -156,13 +157,10 @@ export class ChatWidget {
     }
 
     createDOM() {
-        // Create Container for 3D Canvas
         const orb = document.createElement('div');
         orb.id = 'avatar-orb';
-        orb.title = "Ask AI Commander";
-        // REMOVE INNER HTML EMOJI - We will append canvas
+        orb.title = "Drag to Rotate | Click to Chat";
 
-        // Create Chat Window Element
         const chatWindowEl = document.createElement('div');
         chatWindowEl.id = 'chat-window';
         chatWindowEl.innerHTML = `
@@ -180,7 +178,6 @@ export class ChatWidget {
         `;
         document.body.appendChild(chatWindowEl);
 
-        // Logic to place in Sidebar if available
         const sidebar = document.querySelector('.sidebar-box') || document.querySelector('.nav-menu');
 
         if (sidebar) {
@@ -199,7 +196,6 @@ export class ChatWidget {
             chatWindowEl.classList.add('right-aligned');
         }
 
-        // Elements
         this.orb = orb;
         this.chatWindow = chatWindowEl;
         this.input = document.getElementById('chat-input');
@@ -215,20 +211,30 @@ export class ChatWidget {
             return;
         }
 
-        // Scene
         this.scene = new THREE.Scene();
 
-        // Camera
-        this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-        this.camera.position.set(0, 1.5, 4);
+        // FULL BODY CAMERA SETTINGS
+        this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+        this.camera.position.set(0, 2, 7); // Zoomed out (Z=7)
 
-        // Renderer
         this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        this.renderer.setSize(120, 120);
+        this.renderer.setSize(140, 140);
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.orb.appendChild(this.renderer.domElement);
 
-        // Lights
+        // OrbitControls for interaction
+        if (window.THREE.OrbitControls) {
+            this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+            this.controls.enableDamping = true;
+            this.controls.dampingFactor = 0.05;
+            this.controls.enableZoom = false;
+            this.controls.enablePan = false;
+            this.controls.minPolarAngle = Math.PI / 3;
+            this.controls.maxPolarAngle = Math.PI / 1.5;
+            this.controls.target.set(0, 1.5, 0);
+            this.controls.update();
+        }
+
         const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
         hemiLight.position.set(0, 20, 0);
         this.scene.add(hemiLight);
@@ -237,24 +243,20 @@ export class ChatWidget {
         dirLight.position.set(3, 10, 10);
         this.scene.add(dirLight);
 
-        // Load Robot Model
         const loader = new THREE.GLTFLoader();
         loader.load('solar_sys/res/RobotExpressive.glb', (gltf) => {
             this.robot = gltf.scene;
             this.scene.add(this.robot);
 
-            // Center and Scale
-            this.robot.position.set(0, -2, 0); // Lower it to fit
-            this.robot.scale.set(0.7, 0.7, 0.7);
+            // Positioning for Full Body
+            this.robot.position.set(0, -2.5, 0); // Lowered legs
+            this.robot.scale.set(0.65, 0.65, 0.65); // Scaled down
 
-            // Mixer for Animations
             this.mixer = new THREE.AnimationMixer(this.robot);
-
-            // Find clips
-            const states = ['Idle', 'Walking', 'Running', 'Dance', 'Death', 'Sitting', 'Standing'];
             const clips = gltf.animations;
-            const clip = THREE.AnimationClip.findByName(clips, 'Idle') || clips[0];
 
+            // Play idle animation
+            const clip = THREE.AnimationClip.findByName(clips, 'Idle') || clips[0];
             if (clip) {
                 const action = this.mixer.clipAction(clip);
                 action.play();
@@ -264,46 +266,39 @@ export class ChatWidget {
 
         }, undefined, (error) => {
             console.error('An error occurred loading the robot:', error);
-            this.orb.innerHTML = '🤖'; // Fallback
+            this.orb.innerHTML = '🤖';
         });
     }
 
     animate() {
         requestAnimationFrame(() => this.animate());
-
         const delta = this.clock.getDelta();
         if (this.mixer) this.mixer.update(delta);
-
+        if (this.controls) this.controls.update();
         if (this.renderer && this.scene && this.camera) {
             this.renderer.render(this.scene, this.camera);
         }
     }
 
     bindEvents() {
-        // Fix: Use renderer canvas as click target if it exists, else orb
-        this.orb.addEventListener('click', () => this.toggleChat());
+        // We use renderer (canvas) as primary click target, but event propagates to orb div.
+        // OrbitControls might capture dragging, so 'click' usually still fires on mouseup if no move.
+        // We can add a fallback double-click or specific button?
+        // Actually, let's keep it simple: click on wrapper 'orb' toggles chat. Or separate button?
+        // OrbitControls consumes standard mouse events.
 
-        // Basic Rotation on Mouse Move over orb
-        this.orb.addEventListener('mousemove', (e) => {
-            if (this.robot) {
-                // Calculate rotation based on mouse position within orb
-                const rect = this.orb.getBoundingClientRect();
-                const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-                // Subtle rotation
-                this.robot.rotation.y = x * 0.5;
-            }
-        });
+        // Let's add a small overlapping "Chat" button if controls block it?
+        // No, standard orbit usually allows clicking through if not dragging.
 
-        this.orb.addEventListener('mouseleave', () => {
-            if (this.robot) {
-                // Reset
-                // Smooth reset would be better but direct for now
-                this.robot.rotation.y = 0;
-            }
+        // Simple listener
+        this.orb.addEventListener('click', (e) => {
+            // Only toggle if not dragging? 
+            // Minimal conflict for now.
+            this.toggleChat();
         });
 
         this.closeBtn.addEventListener('click', (e) => {
-            e.stopPropagation(); // Prevent bubbling
+            e.stopPropagation();
             this.toggleChat();
         });
 
@@ -331,19 +326,14 @@ export class ChatWidget {
         const text = this.input.value.trim();
         if (!text) return;
 
-        // User Message
         this.addMessage(text, 'user');
         this.input.value = '';
 
-        // Parsing "Loading" state
         const loadingDiv = document.createElement('div');
         loadingDiv.className = 'message ai';
         loadingDiv.innerText = 'Processing...';
         this.messages.appendChild(loadingDiv);
         this.messages.scrollTop = this.messages.scrollHeight;
-
-        // Animate Robot to "Talk" or "Think" if possible?
-        // For now, simpler is safer
 
         try {
             const res = await fetch('/api/chat', {
@@ -352,13 +342,8 @@ export class ChatWidget {
                 body: JSON.stringify({ message: text })
             });
             const data = await res.json();
-
-            // Remove loading
             this.messages.removeChild(loadingDiv);
-
-            // AI Response
             this.addMessage(data.response, 'ai');
-
         } catch (e) {
             this.messages.removeChild(loadingDiv);
             this.addMessage("Connection Error: Uplink failed.", 'ai');
