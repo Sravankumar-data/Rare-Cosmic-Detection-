@@ -249,7 +249,7 @@ export class ChatWidget {
             this.scene.add(this.robot);
 
             // Positioning for Full Body - LIFTED UP
-            this.robot.position.set(0, -0.6, 0); // Lifted from -1.2 to -0.6
+            this.robot.position.set(0, -0.3, 0); // Lifted from -0.6 to -0.3
             this.robot.scale.set(0.6, 0.6, 0.6);
 
             this.mixer = new THREE.AnimationMixer(this.robot);
