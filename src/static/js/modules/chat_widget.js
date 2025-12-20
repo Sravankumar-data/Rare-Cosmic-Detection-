@@ -1,12 +1,19 @@
 export class ChatWidget {
     constructor() {
         this.isOpen = false;
+        this.scene = null;
+        this.camera = null;
+        this.renderer = null;
+        this.robot = null;
+        this.mixer = null;
+        this.clock = new THREE.Clock();
         this.init();
     }
 
     init() {
         this.createStyles();
         this.createDOM();
+        this.initThreeJS();
         this.bindEvents();
     }
 
@@ -14,47 +21,36 @@ export class ChatWidget {
         const style = document.createElement('style');
         style.innerText = `
             #avatar-orb {
-                width: 50px;
-                height: 50px;
-                background: radial-gradient(circle at 30% 30%, #00d9ff, #0056b3);
-                border-radius: 50%;
-                box-shadow: 0 0 15px rgba(0, 217, 255, 0.6);
+                width: 120px; /* Bigger for 3D model */
+                height: 120px;
+                background: transparent; /* Transparent for 3D canvas */
                 cursor: pointer;
-                transition: transform 0.3s, box-shadow 0.3s;
                 z-index: 9999;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 24px;
-                animation: float 3s ease-in-out infinite;
+                /* Remove CSS animation to let 3D handle movement */
+                /* animation: float 3s ease-in-out infinite; */ 
             }
 
             /* Fixed Position Fallback (if no sidebar) */
             #avatar-orb.fixed-mode {
                 position: fixed;
-                bottom: 30px;
-                right: 30px;
-                width: 60px;
-                height: 60px;
-                font-size: 30px;
+                bottom: 10px;
+                right: 10px;
             }
 
             /* Sidebar Mode */
             #avatar-orb.sidebar-mode {
-                margin-top: auto; /* Push to bottom of flex container */
-                margin-left: 10px; /* Slight indent */
-                margin-bottom: 10px;
+                margin-top: auto;
+                margin-left: -15px; /* Adjust for larger model center alignment */
+                margin-bottom: 20px;
                 position: relative;
             }
 
-            #avatar-orb:hover {
-                transform: scale(1.1);
-                box-shadow: 0 0 25px rgba(0, 217, 255, 0.9);
-            }
-
-            @keyframes float {
-                0%, 100% { transform: translateY(0); }
-                50% { transform: translateY(-5px); }
+            /* No Hover Scale for 3D Canvas, maybe just light filter */
+            #avatar-orb:hover canvas {
+                filter: drop-shadow(0 0 10px rgba(0, 217, 255, 0.6));
             }
 
             #chat-window {
@@ -73,15 +69,13 @@ export class ChatWidget {
                 font-family: 'Inter', sans-serif;
             }
             
-            /* Right Logic */
             #chat-window.right-aligned {
                 right: 30px;
-                bottom: 100px;
+                bottom: 150px; /* Higher for big robot */
             }
 
-            /* Left Logic (Sidebar) */
             #chat-window.left-aligned {
-                left: 280px; /* Width of sidebar */
+                left: 260px;
                 bottom: 40px;
                 border-bottom-left-radius: 0;
             }
@@ -102,7 +96,8 @@ export class ChatWidget {
                 cursor: pointer;
                 font-size: 1.2em;
             }
-
+            
+            /* ... Chat UI styles same as before ... */
             .chat-messages {
                 flex: 1;
                 padding: 15px;
@@ -111,7 +106,6 @@ export class ChatWidget {
                 flex-direction: column;
                 gap: 10px;
             }
-
             .message {
                 max-width: 80%;
                 padding: 10px;
@@ -119,28 +113,24 @@ export class ChatWidget {
                 font-size: 0.9em;
                 line-height: 1.4;
             }
-
             .message.user {
                 align-self: flex-end;
                 background: rgba(0, 217, 255, 0.2);
                 color: #fff;
                 border: 1px solid rgba(0, 217, 255, 0.3);
             }
-
             .message.ai {
                 align-self: flex-start;
                 background: rgba(255, 255, 255, 0.05);
                 color: #cfd8dc;
                 border: 1px solid rgba(255, 255, 255, 0.1);
             }
-            
             .chat-input-area {
                 padding: 15px;
                 border-top: 1px solid rgba(255, 255, 255, 0.1);
                 display: flex;
                 gap: 10px;
             }
-            
             #chat-input {
                 flex: 1;
                 background: rgba(0, 0, 0, 0.3);
@@ -150,7 +140,6 @@ export class ChatWidget {
                 color: #fff;
                 outline: none;
             }
-            
             #chat-send {
                 background: #00d9ff;
                 border: none;
@@ -160,8 +149,6 @@ export class ChatWidget {
                 font-weight: bold;
                 cursor: pointer;
             }
-
-            /* Scrollbar */
             .chat-messages::-webkit-scrollbar { width: 5px; }
             .chat-messages::-webkit-scrollbar-thumb { background: #0056b3; border-radius: 5px; }
         `;
@@ -169,11 +156,11 @@ export class ChatWidget {
     }
 
     createDOM() {
-        // Create Orb
+        // Create Container for 3D Canvas
         const orb = document.createElement('div');
         orb.id = 'avatar-orb';
-        orb.innerHTML = '🤖';
         orb.title = "Ask AI Commander";
+        // REMOVE INNER HTML EMOJI - We will append canvas
 
         // Create Chat Window Element
         const chatWindowEl = document.createElement('div');
@@ -201,8 +188,6 @@ export class ChatWidget {
             sidebar.appendChild(orb);
             chatWindowEl.classList.add('left-aligned');
 
-            // Ensure parent is flex for margin-top: auto to work
-            // Use global window object
             const computedStyle = window.getComputedStyle(sidebar);
             if (computedStyle.display !== 'flex') {
                 sidebar.style.display = 'flex';
@@ -223,9 +208,105 @@ export class ChatWidget {
         this.closeBtn = chatWindowEl.querySelector('.chat-close');
     }
 
+    initThreeJS() {
+        if (!window.THREE || !window.THREE.GLTFLoader) {
+            console.error("Three.js or GLTFLoader missing. Fallback to Emoji.");
+            this.orb.innerHTML = '🤖';
+            return;
+        }
+
+        // Scene
+        this.scene = new THREE.Scene();
+
+        // Camera
+        this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+        this.camera.position.set(0, 1.5, 4);
+
+        // Renderer
+        this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        this.renderer.setSize(120, 120);
+        this.renderer.setPixelRatio(window.devicePixelRatio);
+        this.orb.appendChild(this.renderer.domElement);
+
+        // Lights
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+        hemiLight.position.set(0, 20, 0);
+        this.scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0x00d9ff, 2);
+        dirLight.position.set(3, 10, 10);
+        this.scene.add(dirLight);
+
+        // Load Robot Model
+        const loader = new THREE.GLTFLoader();
+        loader.load('solar_sys/res/RobotExpressive.glb', (gltf) => {
+            this.robot = gltf.scene;
+            this.scene.add(this.robot);
+
+            // Center and Scale
+            this.robot.position.set(0, -2, 0); // Lower it to fit
+            this.robot.scale.set(0.7, 0.7, 0.7);
+
+            // Mixer for Animations
+            this.mixer = new THREE.AnimationMixer(this.robot);
+
+            // Find clips
+            const states = ['Idle', 'Walking', 'Running', 'Dance', 'Death', 'Sitting', 'Standing'];
+            const clips = gltf.animations;
+            const clip = THREE.AnimationClip.findByName(clips, 'Idle') || clips[0];
+
+            if (clip) {
+                const action = this.mixer.clipAction(clip);
+                action.play();
+            }
+
+            this.animate();
+
+        }, undefined, (error) => {
+            console.error('An error occurred loading the robot:', error);
+            this.orb.innerHTML = '🤖'; // Fallback
+        });
+    }
+
+    animate() {
+        requestAnimationFrame(() => this.animate());
+
+        const delta = this.clock.getDelta();
+        if (this.mixer) this.mixer.update(delta);
+
+        if (this.renderer && this.scene && this.camera) {
+            this.renderer.render(this.scene, this.camera);
+        }
+    }
+
     bindEvents() {
+        // Fix: Use renderer canvas as click target if it exists, else orb
         this.orb.addEventListener('click', () => this.toggleChat());
-        this.closeBtn.addEventListener('click', () => this.toggleChat());
+
+        // Basic Rotation on Mouse Move over orb
+        this.orb.addEventListener('mousemove', (e) => {
+            if (this.robot) {
+                // Calculate rotation based on mouse position within orb
+                const rect = this.orb.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                // Subtle rotation
+                this.robot.rotation.y = x * 0.5;
+            }
+        });
+
+        this.orb.addEventListener('mouseleave', () => {
+            if (this.robot) {
+                // Reset
+                // Smooth reset would be better but direct for now
+                this.robot.rotation.y = 0;
+            }
+        });
+
+        this.closeBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevent bubbling
+            this.toggleChat();
+        });
+
         this.sendBtn.addEventListener('click', () => this.sendMessage());
         this.input.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') this.sendMessage();
@@ -260,6 +341,9 @@ export class ChatWidget {
         loadingDiv.innerText = 'Processing...';
         this.messages.appendChild(loadingDiv);
         this.messages.scrollTop = this.messages.scrollHeight;
+
+        // Animate Robot to "Talk" or "Think" if possible?
+        // For now, simpler is safer
 
         try {
             const res = await fetch('/api/chat', {

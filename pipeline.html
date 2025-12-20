@@ -11,6 +11,8 @@
         rel="stylesheet">
     <link rel="stylesheet" href="src/static/css/style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         /* Page-specific override for Pipeline View to force full width */
@@ -108,7 +110,7 @@
         import { renderPipeline, updatePipelineValues } from './src/static/js/modules/pipeline_core.js?v=1002';
         import { store } from './src/static/js/app.js?v=4';
         import { ChatWidget } from './src/static/js/modules/chat_widget.js';
-        
+
         new ChatWidget(); // Init AI
 
         // Wait for store to be ready then render
