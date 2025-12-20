@@ -22,10 +22,10 @@ export class ChatWidget {
         const style = document.createElement('style');
         style.innerText = `
             #avatar-orb {
-                width: 140px; /* Increased for full body visibility */
-                height: 140px;
+                width: 280px; /* Doubled from 140px */
+                height: 280px;
                 background: transparent;
-                cursor: grab; /* Indicates interactive 3D */
+                cursor: grab;
                 z-index: 9999;
                 display: flex;
                 align-items: center;
@@ -46,13 +46,13 @@ export class ChatWidget {
             /* Sidebar Mode */
             #avatar-orb.sidebar-mode {
                 margin-top: auto;
-                margin-left: -20px; /* Center larger canvas */
+                margin-left: 0; /* Fits full sidebar width */
                 margin-bottom: 20px;
                 position: relative;
             }
 
             #avatar-orb:hover canvas {
-                filter: drop-shadow(0 0 15px rgba(0, 217, 255, 0.4));
+                filter: drop-shadow(0 0 20px rgba(0, 217, 255, 0.5));
             }
 
             #chat-window {
@@ -73,11 +73,11 @@ export class ChatWidget {
             
             #chat-window.right-aligned {
                 right: 30px;
-                bottom: 160px;
+                bottom: 300px; /* Adjusted clearly above big avatar */
             }
 
             #chat-window.left-aligned {
-                left: 260px;
+                left: 300px; /* To right of 280px sidebar */
                 bottom: 40px;
                 border-bottom-left-radius: 0;
             }
@@ -218,7 +218,7 @@ export class ChatWidget {
         this.camera.position.set(0, 2, 7); // Zoomed out (Z=7)
 
         this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        this.renderer.setSize(140, 140);
+        this.renderer.setSize(280, 280); // Doubled Size
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.orb.appendChild(this.renderer.domElement);
 
@@ -249,8 +249,8 @@ export class ChatWidget {
             this.scene.add(this.robot);
 
             // Positioning for Full Body - LIFTED MORE
-            this.robot.position.set(0, -1.2, 0); // Lifted from -1.9 relative to -2.5 start
-            this.robot.scale.set(0.6, 0.6, 0.6); // Maintained scale
+            this.robot.position.set(0, -1.2, 0); // Keep Y -1.2 from previous step
+            this.robot.scale.set(0.6, 0.6, 0.6); // Keep scale
 
             this.mixer = new THREE.AnimationMixer(this.robot);
             const clips = gltf.animations;
