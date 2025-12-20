@@ -27,7 +27,7 @@ class ChatAgent:
 
         try:
             genai.configure(api_key=self.api_key)
-            self.model = genai.GenerativeModel('gemini-2.0-flash')
+            self.model = genai.GenerativeModel('gemini-flash-latest')
             logger.info("Gemini AI Agent initialized successfully.")
         except Exception as e:
             logger.error(f"Failed to initialize Gemini: {e}")
