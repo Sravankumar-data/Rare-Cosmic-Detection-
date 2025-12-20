@@ -377,3 +377,30 @@ async def read_explore():
     if not explore_path.exists():
         raise HTTPException(status_code=404, detail="Explore page not found")
     return FileResponse(explore_path)
+
+
+@app.get("/login.html")
+async def read_login():
+    """Serve the login page."""
+    login_path = PROJECT_ROOT / "login.html"
+    if not login_path.exists():
+        raise HTTPException(status_code=404, detail="Login page not found")
+    return FileResponse(login_path)
+
+
+@app.get("/dashboard.html")
+async def read_dashboard():
+    """Serve the dashboard page."""
+    dashboard_path = PROJECT_ROOT / "dashboard.html"
+    if not dashboard_path.exists():
+        raise HTTPException(status_code=404, detail="Dashboard not found")
+    return FileResponse(dashboard_path)
+
+
+@app.get("/datastreams.html")
+async def read_datastreams():
+    """Serve the data streams page."""
+    datastreams_path = PROJECT_ROOT / "datastreams.html"
+    if not datastreams_path.exists():
+        raise HTTPException(status_code=404, detail="Data streams page not found")
+    return FileResponse(datastreams_path)
