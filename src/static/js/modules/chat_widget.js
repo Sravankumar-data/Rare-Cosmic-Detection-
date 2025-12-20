@@ -22,8 +22,8 @@ export class ChatWidget {
         const style = document.createElement('style');
         style.innerText = `
             #avatar-orb {
-                width: 280px; /* Doubled from 140px */
-                height: 280px;
+                width: 224px; /* 1.6x of 140px */
+                height: 224px;
                 background: transparent;
                 cursor: grab;
                 z-index: 9999;
@@ -46,13 +46,13 @@ export class ChatWidget {
             /* Sidebar Mode */
             #avatar-orb.sidebar-mode {
                 margin-top: auto;
-                margin-left: 0; /* Fits full sidebar width */
+                margin-left: -5px; /* Slight offset for centering 224px in 280px sidebar */
                 margin-bottom: 20px;
                 position: relative;
             }
 
             #avatar-orb:hover canvas {
-                filter: drop-shadow(0 0 20px rgba(0, 217, 255, 0.5));
+                filter: drop-shadow(0 0 18px rgba(0, 217, 255, 0.45));
             }
 
             #chat-window {
@@ -73,11 +73,11 @@ export class ChatWidget {
             
             #chat-window.right-aligned {
                 right: 30px;
-                bottom: 300px; /* Adjusted clearly above big avatar */
+                bottom: 250px;
             }
 
             #chat-window.left-aligned {
-                left: 300px; /* To right of 280px sidebar */
+                left: 280px; /* Sidebar width */
                 bottom: 40px;
                 border-bottom-left-radius: 0;
             }
@@ -215,10 +215,10 @@ export class ChatWidget {
 
         // FULL BODY CAMERA SETTINGS
         this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-        this.camera.position.set(0, 2, 7); // Zoomed out (Z=7)
+        this.camera.position.set(0, 2, 7);
 
         this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        this.renderer.setSize(280, 280); // Doubled Size
+        this.renderer.setSize(224, 224); // 1.6x Size
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.orb.appendChild(this.renderer.domElement);
 
@@ -248,14 +248,13 @@ export class ChatWidget {
             this.robot = gltf.scene;
             this.scene.add(this.robot);
 
-            // Positioning for Full Body - LIFTED MORE
-            this.robot.position.set(0, -1.2, 0); // Keep Y -1.2 from previous step
-            this.robot.scale.set(0.6, 0.6, 0.6); // Keep scale
+            // Positioning for Full Body
+            this.robot.position.set(0, -1.2, 0);
+            this.robot.scale.set(0.6, 0.6, 0.6);
 
             this.mixer = new THREE.AnimationMixer(this.robot);
             const clips = gltf.animations;
 
-            // Play idle animation
             const clip = THREE.AnimationClip.findByName(clips, 'Idle') || clips[0];
             if (clip) {
                 const action = this.mixer.clipAction(clip);
