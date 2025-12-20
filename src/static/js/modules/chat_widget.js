@@ -175,10 +175,10 @@ export class ChatWidget {
         orb.innerHTML = '🤖';
         orb.title = "Ask AI Commander";
 
-        // Create Chat Window
-        const window = document.createElement('div');
-        window.id = 'chat-window';
-        window.innerHTML = `
+        // Create Chat Window Element
+        const chatWindowEl = document.createElement('div');
+        chatWindowEl.id = 'chat-window';
+        chatWindowEl.innerHTML = `
             <div class="chat-header">
                 <span>COSMIC ORACLE AI</span>
                 <span class="chat-close">×</span>
@@ -191,7 +191,7 @@ export class ChatWidget {
                 <button id="chat-send">SEND</button>
             </div>
         `;
-        document.body.appendChild(window);
+        document.body.appendChild(chatWindowEl);
 
         // Logic to place in Sidebar if available
         const sidebar = document.querySelector('.sidebar-box') || document.querySelector('.nav-menu');
@@ -199,9 +199,10 @@ export class ChatWidget {
         if (sidebar) {
             orb.classList.add('sidebar-mode');
             sidebar.appendChild(orb);
-            window.classList.add('left-aligned');
+            chatWindowEl.classList.add('left-aligned');
 
             // Ensure parent is flex for margin-top: auto to work
+            // Use global window object
             const computedStyle = window.getComputedStyle(sidebar);
             if (computedStyle.display !== 'flex') {
                 sidebar.style.display = 'flex';
@@ -210,16 +211,16 @@ export class ChatWidget {
         } else {
             orb.classList.add('fixed-mode');
             document.body.appendChild(orb);
-            window.classList.add('right-aligned');
+            chatWindowEl.classList.add('right-aligned');
         }
 
         // Elements
         this.orb = orb;
-        this.chatWindow = window;
+        this.chatWindow = chatWindowEl;
         this.input = document.getElementById('chat-input');
         this.sendBtn = document.getElementById('chat-send');
         this.messages = document.getElementById('chat-messages');
-        this.closeBtn = window.querySelector('.chat-close');
+        this.closeBtn = chatWindowEl.querySelector('.chat-close');
     }
 
     bindEvents() {
