@@ -14,38 +14,52 @@ export class ChatWidget {
         const style = document.createElement('style');
         style.innerText = `
             #avatar-orb {
-                position: fixed;
-                bottom: 30px;
-                right: 30px;
-                width: 60px;
-                height: 60px;
+                width: 50px;
+                height: 50px;
                 background: radial-gradient(circle at 30% 30%, #00d9ff, #0056b3);
                 border-radius: 50%;
-                box-shadow: 0 0 20px rgba(0, 217, 255, 0.6);
+                box-shadow: 0 0 15px rgba(0, 217, 255, 0.6);
                 cursor: pointer;
                 transition: transform 0.3s, box-shadow 0.3s;
                 z-index: 9999;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 30px;
+                font-size: 24px;
                 animation: float 3s ease-in-out infinite;
+            }
+
+            /* Fixed Position Fallback (if no sidebar) */
+            #avatar-orb.fixed-mode {
+                position: fixed;
+                bottom: 30px;
+                right: 30px;
+                width: 60px;
+                height: 60px;
+                font-size: 30px;
+            }
+
+            /* Sidebar Mode */
+            #avatar-orb.sidebar-mode {
+                margin-top: auto; /* Push to bottom of flex container */
+                margin-left: 10px; /* Slight indent */
+                margin-bottom: 10px;
+                position: relative;
             }
 
             #avatar-orb:hover {
                 transform: scale(1.1);
-                box-shadow: 0 0 30px rgba(0, 217, 255, 0.9);
+                box-shadow: 0 0 25px rgba(0, 217, 255, 0.9);
             }
 
             @keyframes float {
                 0%, 100% { transform: translateY(0); }
-                50% { transform: translateY(-10px); }
+                50% { transform: translateY(-5px); }
             }
 
             #chat-window {
                 position: fixed;
-                bottom: 100px;
-                right: 30px;
+                bottom: 90px;
                 width: 350px;
                 height: 500px;
                 background: rgba(10, 14, 26, 0.95);
@@ -57,6 +71,19 @@ export class ChatWidget {
                 box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
                 z-index: 9999;
                 font-family: 'Inter', sans-serif;
+            }
+            
+            /* Right Logic */
+            #chat-window.right-aligned {
+                right: 30px;
+                bottom: 100px;
+            }
+
+            /* Left Logic (Sidebar) */
+            #chat-window.left-aligned {
+                left: 280px; /* Width of sidebar */
+                bottom: 40px;
+                border-bottom-left-radius: 0;
             }
 
             .chat-header {
@@ -147,7 +174,6 @@ export class ChatWidget {
         orb.id = 'avatar-orb';
         orb.innerHTML = '🤖';
         orb.title = "Ask AI Commander";
-        document.body.appendChild(orb);
 
         // Create Chat Window
         const window = document.createElement('div');
@@ -166,6 +192,26 @@ export class ChatWidget {
             </div>
         `;
         document.body.appendChild(window);
+
+        // Logic to place in Sidebar if available
+        const sidebar = document.querySelector('.sidebar-box') || document.querySelector('.nav-menu');
+
+        if (sidebar) {
+            orb.classList.add('sidebar-mode');
+            sidebar.appendChild(orb);
+            window.classList.add('left-aligned');
+
+            // Ensure parent is flex for margin-top: auto to work
+            const computedStyle = window.getComputedStyle(sidebar);
+            if (computedStyle.display !== 'flex') {
+                sidebar.style.display = 'flex';
+                sidebar.style.flexDirection = 'column';
+            }
+        } else {
+            orb.classList.add('fixed-mode');
+            document.body.appendChild(orb);
+            window.classList.add('right-aligned');
+        }
 
         // Elements
         this.orb = orb;

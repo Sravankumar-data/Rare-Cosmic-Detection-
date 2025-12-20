@@ -80,7 +80,12 @@
 
     </div>
 
-    <script type="module" src="src/static/js/app.js?v=35"></script>
+    <!-- Initialize App and AI -->
+    <script type="module">
+        import './src/static/js/app.js?v=35';
+        import { ChatWidget } from './src/static/js/modules/chat_widget.js';
+        new ChatWidget();
+    </script>
 </body>
 
 </html>
