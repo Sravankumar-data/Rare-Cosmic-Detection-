@@ -149,7 +149,14 @@
 
     </div>
 
-    <script type="module" src="src/static/js/app.js?v=36"></script>
+    <script type="module">
+        import { App } from './src/static/js/app.js?v=35';
+        import { ChatWidget } from './src/static/js/modules/chat_widget.js';
+
+        window.app = new App();
+        window.chat = new ChatWidget(); // Initialize AI Avatar
+    </script>
 </body>
 
 </html>
+```

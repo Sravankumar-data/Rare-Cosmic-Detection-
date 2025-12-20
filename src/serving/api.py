@@ -34,12 +34,15 @@ except ImportError:
     ProtoNet = None
     SimpleEmbedding = None
 
+from src.serving.chat_agent import ChatAgent
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("serving")
 
 # Global model variable
 model = None
 embedding = None
+chat_agent = None
 
 
 @asynccontextmanager
@@ -52,6 +55,10 @@ async def lifespan(app: FastAPI):
     if torch and SimpleEmbedding:
         embedding = SimpleEmbedding(feature_dim=64)
         model = ProtoNet(embedding=embedding)
+    
+    # Initialize Chat Agent
+    global chat_agent
+    chat_agent = ChatAgent()
 
     if model_path.exists() and model:
         logger.info("Loading model from %s...", model_path)
@@ -95,6 +102,10 @@ class PredictionRequest(BaseModel):
 
 class EmbeddingResponse(BaseModel):
     embedding: List[float]
+
+
+class ChatRequest(BaseModel):
+    message: str
 
 
 # API Routes
@@ -334,7 +345,18 @@ async def get_user_stats():
         ]
     }
 
+        ]
+    }
 
+
+@app.post("/api/chat")
+async def chat_with_avatar(request: ChatRequest):
+    """Chat with the AI Commander."""
+    if not chat_agent:
+        return {"response": "AI Agent initializing... please wait."}
+    
+    response = await chat_agent.get_response(request.message)
+    return {"response": response}
 @app.post("/predict", response_model=EmbeddingResponse)
 async def predict(request: PredictionRequest):
     """Model prediction endpoint."""
