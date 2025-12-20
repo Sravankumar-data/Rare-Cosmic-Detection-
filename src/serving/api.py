@@ -345,8 +345,7 @@ async def get_user_stats():
         ]
     }
 
-        ]
-    }
+
 
 
 @app.post("/api/chat")
