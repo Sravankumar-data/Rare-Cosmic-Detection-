@@ -4,22 +4,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cosmic Oracle | Predictive Analytics Suite</title>
+    <title>Adaptive Cosmic Oracle | Event Detection</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="src/static/css/style.css">
+    <link rel="stylesheet" href="src/static/css/style.css?v=5">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        console.log('Dashboard HTML loaded');
+        console.log('THREE available:', !!window.THREE);
+        window.addEventListener('error', function (e) {
+            console.error('Global error:', e.message);
+        });
+    </script>
 </head>
 
 <body>
     <div class="app-container">
         <!-- Global Header -->
         <header class="app-header">
-            <div class="header-title">Cosmic Oracle: Predictive Analytics Suite</div>
+            <div class="header-title">Adaptive Cosmic Oracle: Predictive Analytics Suite</div>
             <div class="header-controls">
                 <div class="icon-btn" title="Notifications">🔔</div>
                 <div class="icon-btn" title="User Profile">👤</div>
@@ -33,18 +41,22 @@
                     <span class="nav-icon">⚡</span>
                     <span>Dashboard</span>
                 </div>
-                <div class="nav-item">
-                    <span class="nav-icon">📜</span>
-                    <span>Event Log</span>
-                </div>
-                <div class="nav-item">
+                <a href="explore.html" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">🔭</span>
+                        <span>Explore</span>
+                    </div>
+                </a>
+                <a href="datastreams.html" class="nav-item">
                     <span class="nav-icon">📡</span>
-                    <span>Data Streams</span>
-                </div>
-                <div class="nav-item">
-                    <span class="nav-icon">🧠</span>
-                    <span>AI Models</span>
-                </div>
+                    DATA STREAMS
+                </a>
+                <a href="pipeline.html" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">🧠</span>
+                        <span>AI Models</span>
+                    </div>
+                </a>
                 <div class="nav-item">
                     <span class="nav-icon">⚙️</span>
                     <span>Settings</span>
@@ -56,16 +68,8 @@
         <main class="main-content">
             <div class="center-panel glass-panel">
                 <!-- Globe/Map Container -->
-                <div id="globe-container">
+                <div id="globe-container" style="width: 100%; height: 100%; overflow: hidden;">
                     <!-- 3D Globe will be rendered here -->
-                    <div class="globe-placeholder">
-                        <div class="orbit-ring ring-1"></div>
-                        <div class="orbit-ring ring-2"></div>
-                        <div class="orbit-ring ring-3"></div>
-                        <div class="planet-label label-1">Solar Flare Alert</div>
-                        <div class="planet-label label-2">Asteroid Pass</div>
-                        <div class="planet-label label-3">Gamma-Ray Burst</div>
-                    </div>
                 </div>
 
                 <!-- Bottom Controls in Center Panel -->
@@ -80,43 +84,19 @@
         <!-- Right Panel (Widgets) -->
         <aside class="right-panel">
             <!-- Upcoming Predictions Widget -->
-            <div class="widget-box glass-panel">
+            <div id="predictions-widget" class="widget-box glass-panel">
                 <div class="widget-header">UPCOMING PREDICTIONS</div>
-                <div class="prediction-item critical">
-                    <div class="pred-row">
-                        <span class="pred-label">Event:</span>
-                        <span class="pred-timer">Countdown</span>
-                    </div>
-                    <div class="pred-row">
-                        <span class="pred-value">Supernova SN2024</span>
-                        <span class="pred-time">01:53:33</span>
-                    </div>
-                </div>
-                <div class="prediction-item">
-                    <div class="pred-row">
-                        <span class="pred-label">Event:</span>
-                        <span class="pred-timer">Probability</span>
-                    </div>
-                    <div class="pred-row">
-                        <span class="pred-value">Gamma-Ray Burst</span>
-                        <span class="pred-prob success">90</span>
-                    </div>
-                </div>
-                <div class="prediction-item dimmed">
-                    <div class="pred-row">
-                        <span class="pred-label">Event:</span>
-                        <span class="pred-timer">Probability</span>
-                    </div>
-                    <div class="pred-row">
-                        <span class="pred-value">Comet C/2024</span>
-                        <span class="pred-prob">15</span>
-                    </div>
+                <div id="upcoming-predictions-list" class="prediction-scroll-container">
+                    <!-- Predictions injected by app.js -->
                 </div>
             </div>
 
             <!-- Solar Activity Forecast Widget -->
             <div class="widget-box glass-panel">
-                <div class="widget-header">SOLAR ACTIVITY FORECAST</div>
+                <div class="widget-header">SOLAR RADIATION</div>
+                <div id="solar-readout"
+                    style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #8b5cf6; margin-bottom: 8px;">
+                    Initializing...</div>
                 <div class="chart-container">
                     <!-- Placeholder for Chart -->
                     <canvas id="solarChart"></canvas>
@@ -124,26 +104,52 @@
             </div>
         </aside>
 
+        <!-- Bottom Panels -->
+        <!-- Bottom Panels -->
+        <section class="bottom-panel-1 glass-panel">
+            <div class="widget-header">SYSTEM METRICS</div>
+            <div class="metric-grid">
+                <div class="metric-item">
+                    <span class="metric-label">CPU Load</span>
+                    <div class="metric-bar">
+                        <div class="bar-fill" style="width: 45%"></div>
+                    </div>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Memory</span>
+                    <div class="metric-bar">
+                        <div class="bar-fill" style="width: 60%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bottom-panel-2 glass-panel">
+            <div class="widget-header">ACTIVE NODES</div>
+            <div class="metric-grid">
+                <div class="metric-item">
+                    <span class="metric-label">US-East</span>
+                    <span class="metric-value" style="color: #00ff88">ONLINE</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">EU-West</span>
+                    <span class="metric-value" style="color: #00ff88">ONLINE</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="bottom-panel-right glass-panel">
+            <div class="widget-header">NETWORK TRAFFIC</div>
+            <div class="chart-container">
+                <canvas id="networkChart"></canvas>
+            </div>
+        </section>
+
         <!-- Global Footer -->
-        <footer class="app-footer">
-            <div class="status-item">
-                <span class="text-muted">System Status:</span>
-                <span style="color: var(--success-green, #00ff88);">Nominal</span>
-            </div>
-            <div style="width: 1px; height: 12px; background: rgba(255,255,255,0.2);"></div>
-            <div class="status-item">
-                <span class="text-muted">Data Feed:</span>
-                <span style="color: var(--primary-cyan);">Active</span>
-            </div>
-            <div style="width: 1px; height: 12px; background: rgba(255,255,255,0.2);"></div>
-            <div class="status-item">
-                <span class="text-muted">Latency:</span>
-                <span class="mono">12ms</span>
-            </div>
-        </footer>
+
     </div>
 
-    <script type="module" src="src/static/js/app.js"></script>
+    <script type="module" src="src/static/js/app.js?v=36"></script>
 </body>
 
 </html>

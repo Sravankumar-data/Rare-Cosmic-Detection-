@@ -56,9 +56,10 @@ body {
     grid-template-areas:
         "header header header"
         "sidebar center right"
+        "bottom-1 bottom-2 bottom-right"
         "footer footer footer";
     grid-template-columns: 260px 1fr 320px;
-    grid-template-rows: var(--header-height) 1fr var(--footer-height);
+    grid-template-rows: var(--header-height) minmax(0, 1fr) 180px var(--footer-height);
     height: 100vh;
     width: 100%;
     /* Changed from 100vw to avoid scrollbar issues */
@@ -330,11 +331,18 @@ body {
     gap: 12px;
 }
 
-/* Make the second widget (Solar Activity) fill the remaining space */
+/* Make the first widget (Predictions) fixed/smaller */
+.widget-box:first-child {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+}
+
+/* Make the second widget (Solar Activity) fill the rest - BIGGER */
 .widget-box:last-child {
     flex: 1;
-    min-height: 0;
-    /* Crucial for nested flex scrolling/sizing */
+    min-height: 150px;
+    /* Reduced to prevent overlap on small screens */
 }
 
 .widget-header {
@@ -418,8 +426,12 @@ body {
     background: rgba(0, 0, 0, 0.2);
     border-radius: 8px;
     position: relative;
-    min-height: 200px;
-    /* Ensure minimum visibility */
+    min-height: 120px;
+    /* Force minimum height */
+    display: flex;
+    /* Ensure canvas expands */
+    align-items: center;
+    justify-content: center;
 }
 
 /* Footer */
@@ -489,6 +501,73 @@ body {
     font-family: var(--font-mono);
 }
 
+/* Bottom Panels */
+.bottom-panel-1 {
+    grid-area: bottom-1;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bottom-panel-2 {
+    grid-area: bottom-2;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bottom-panel-right {
+    grid-area: bottom-right;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.metric-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    justify-content: center;
+}
+
+.metric-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.metric-label {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    min-width: 80px;
+}
+
+.metric-value {
+    color: #fff;
+    font-family: var(--font-mono);
+    font-weight: 700;
+}
+
+.metric-bar {
+    flex: 1;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--primary-blue);
+    border-radius: 3px;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
     width: 6px;
@@ -501,4 +580,77 @@ body {
 ::-webkit-scrollbar-thumb {
     background: rgba(59, 130, 246, 0.2);
     border-radius: 3px;
+}
+
+.prediction-scroll-container {
+    max-height: 230px;
+    /* User requested exact size */
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 6px;
+}
+
+/* Custom Scrollbar for the container */
+.prediction-scroll-container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.prediction-scroll-container::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.4);
+    border-radius: 2px;
+}
+
+.prediction-scroll-container::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Responsive Layout */
+@media (max-width: 1200px) {
+    .app-container {
+        grid-template-areas:
+            "header header"
+            "center right"
+            "sidebar sidebar"
+            "bottom-1 bottom-right"
+            "bottom-2 bottom-right";
+        grid-template-columns: 1fr 300px;
+        grid-template-rows: var(--header-height) 500px auto auto auto;
+        overflow-y: auto;
+        /* Allow scrolling on smaller screens */
+    }
+
+    .sidebar {
+        flex-direction: row;
+        gap: 12px;
+        height: auto;
+    }
+
+    .sidebar-box {
+        flex: 1;
+    }
+}
+
+@media (max-width: 800px) {
+    .app-container {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        overflow-y: auto;
+        padding-bottom: 20px;
+    }
+
+    .sidebar,
+    .center-panel,
+    .right-panel {
+        height: auto;
+        width: 100%;
+        min-height: 400px;
+        /* Give globe space */
+    }
+
+    .app-header {
+        padding: 0 16px;
+    }
 }

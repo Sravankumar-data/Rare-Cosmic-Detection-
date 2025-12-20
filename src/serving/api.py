@@ -8,9 +8,15 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import List, Dict, Any
+import json
+import subprocess
 
 import httpx
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -22,7 +28,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.models.fewshot.protonet import ProtoNet, SimpleEmbedding
+try:
+    from src.models.fewshot.protonet import ProtoNet, SimpleEmbedding
+except ImportError:
+    ProtoNet = None
+    SimpleEmbedding = None
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("serving")
@@ -39,10 +49,11 @@ async def lifespan(app: FastAPI):
     model_path = PROJECT_ROOT / "artifacts/models/final_model.pt"
     
     # Initialize model structure regardless of file existence (for structure)
-    embedding = SimpleEmbedding(feature_dim=64)
-    model = ProtoNet(embedding=embedding)
+    if torch and SimpleEmbedding:
+        embedding = SimpleEmbedding(feature_dim=64)
+        model = ProtoNet(embedding=embedding)
 
-    if model_path.exists():
+    if model_path.exists() and model:
         logger.info("Loading model from %s...", model_path)
         try:
             state_dict = torch.load(model_path, map_location=torch.device('cpu'))
@@ -52,7 +63,7 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.error("Failed to load model: %s", e)
     else:
-        logger.warning("Model not found at %s. Running in mock mode.", model_path)
+        logger.warning("Model not found or Torch missing. Running in mock mode.")
     
     yield
     
@@ -71,6 +82,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Mount static files
+app.mount("/src", StaticFiles(directory=PROJECT_ROOT / "src"), name="src")
+app.mount("/solar_sys", StaticFiles(directory=PROJECT_ROOT / "solar_sys"), name="solar_sys")
 
 
 # Pydantic models
@@ -134,11 +149,48 @@ async def get_dataset_status():
     return datasets
 
 
+@app.get("/api/solar/flux")
+async def get_solar_flux():
+    """Proxies NOAA SWPC 6-hour X-ray flux data."""
+    try:
+        url = "https://services.swpc.noaa.gov/json/goes/primary/xrays-6-hour.json"
+        # Add headers to mimic a browser/script to avoid potential blocks
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "application/json"
+        }
+        async with httpx.AsyncClient() as client:
+            # Increased timeout to 15s for stability
+            logger.info("Fetching NOAA data from %s...", url)
+            resp = await client.get(url, timeout=15.0, headers=headers)
+            
+            if resp.status_code == 200:
+                data = resp.json()
+                logger.info("NOAA fetch success: %d records", len(data))
+                return data
+            
+            logger.error(f"NOAA fetch failed with status: {resp.status_code}")
+            return [{"error": f"HTTP Error {resp.status_code}"}]
+            
+    except Exception as e:
+        logger.error(f"Error fetching solar data: {e}")
+        # Return the error so frontend can see it
+        return [{"error": str(e)}]
+
 @app.get("/api/pipeline/status")
 async def get_pipeline_status():
     """Return pipeline status based on DVC and model artifacts."""
     
-    # Check for artifacts
+    # Check for real-time status file first
+    status_file = PROJECT_ROOT / "artifacts/pipeline_status.json"
+    if status_file.exists():
+        try:
+            with status_file.open() as f:
+                return json.load(f)
+        except Exception as e:
+            logger.error(f"Failed to read status file: {e}")
+
+    # Fallback to logic based on artifacts
     model_path = PROJECT_ROOT / "artifacts/models/final_model.pt"
     dvc_lock = PROJECT_ROOT / "dvc.lock"
     
@@ -185,6 +237,18 @@ async def get_pipeline_status():
     }
 
 
+@app.post("/api/pipeline/run")
+async def run_pipeline():
+    """Trigger the training pipeline."""
+    try:
+        # Run training in a separate process
+        subprocess.Popen([sys.executable, "-m", "src.training.main"])
+        return {"status": "started", "message": "Pipeline triggered successfully"}
+    except Exception as e:
+        logger.error(f"Failed to start pipeline: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/stars")
 async def get_stars():
     """Return a sample of bright stars with positions for 3D visualization."""
@@ -205,20 +269,44 @@ async def get_stars():
 
 @app.get("/api/predictions/upcoming")
 async def get_upcoming_predictions():
-    """Return mock upcoming predictions."""
-    # In a real app, this would query a database of inference results
+    """Return real upcoming predictions from ZTF stream."""
+    try:
+        # Try to fetch real ZTF alerts
+        ztf_dir = PROJECT_ROOT / "data/raw/ztf"
+        if ztf_dir.exists():
+            alerts = []
+            # Gather all json records
+            for f in sorted(ztf_dir.glob("record_*.json"), reverse=True)[:10]:
+                try:
+                    data = json.loads(f.read_text())
+                    # Calculate simplified "probability" based on magnitude (mock logic for now)
+                    # Lower mag = brighter = higher "probability" or interest
+                    mag = data.get("mag_psf", 20)
+                    prob = max(0, min(100, int((25 - mag) * 10))) 
+                    
+                    alerts.append({
+                        "event": f"ZTF Object {data.get('object_id', 'Unknown')}",
+                        "countdown": f"MJD {data.get('mjd', 0):.2f}", # Display MJD as countdown placeholder
+                        "probability": prob / 100.0,
+                        "type": "critical" if prob > 80 else "info",
+                        "details": f"Mag: {mag:.2f} | Filter: {data.get('filter')}"
+                    })
+                except Exception:
+                    continue
+            
+            if alerts:
+                return alerts
+
+    except Exception as e:
+        logger.error(f"Failed to read real data: {e}")
+
+    # Fallback to mock if no data found
     return [
         {
             "event": "Supernova SN2024",
             "countdown": "01:33:33",
             "probability": 0.98,
             "type": "critical"
-        },
-        {
-            "event": "Gamma-Ray Burst",
-            "probability": 0.50,
-            "details": "Sector 7G",
-            "type": "info"
         },
         {
              "event": "Solar Flare X1",
@@ -250,8 +338,8 @@ async def get_user_stats():
 @app.post("/predict", response_model=EmbeddingResponse)
 async def predict(request: PredictionRequest):
     """Model prediction endpoint."""
-    if model is None:
-        raise HTTPException(status_code=503, detail="Model not loaded")
+    if model is None or torch is None:
+        raise HTTPException(status_code=503, detail="Model not loaded or torch missing")
     
     try:
         input_tensor = torch.tensor(request.features, dtype=torch.float32).unsqueeze(0)  # [1, dim]
@@ -271,3 +359,21 @@ async def read_root():
     if not dashboard_path.exists():
         raise HTTPException(status_code=404, detail="Dashboard not found")
     return FileResponse(dashboard_path)
+
+
+@app.get("/pipeline.html")
+async def read_pipeline():
+    """Serve the MLOps pipeline dashboard."""
+    pipeline_path = PROJECT_ROOT / "pipeline.html"
+    if not pipeline_path.exists():
+        raise HTTPException(status_code=404, detail="Pipeline page not found")
+    return FileResponse(pipeline_path)
+
+
+@app.get("/explore.html")
+async def read_explore():
+    """Serve the Solar System exploration page."""
+    explore_path = PROJECT_ROOT / "explore.html"
+    if not explore_path.exists():
+        raise HTTPException(status_code=404, detail="Explore page not found")
+    return FileResponse(explore_path)

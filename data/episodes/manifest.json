@@ -1,0 +1,82 @@
+{
+    "episodes": [
+        {
+            "episode_id": "ep_001",
+            "classes": [
+                "supernova",
+                "variable_star",
+                "quasar"
+            ],
+            "support": {
+                "supernova": [
+                    "sn_1.jpg",
+                    "sn_2.jpg",
+                    "sn_3.jpg",
+                    "sn_4.jpg",
+                    "sn_5.jpg"
+                ],
+                "variable_star": [
+                    "vs_1.jpg",
+                    "vs_2.jpg",
+                    "vs_3.jpg",
+                    "vs_4.jpg",
+                    "vs_5.jpg"
+                ],
+                "quasar": [
+                    "q_1.jpg",
+                    "q_2.jpg",
+                    "q_3.jpg",
+                    "q_4.jpg",
+                    "q_5.jpg"
+                ]
+            },
+            "query": [
+                "sn_test.jpg",
+                "vs_test.jpg",
+                "q_test.jpg",
+                "sn_test2.jpg",
+                "vs_test2.jpg",
+                "q_test2.jpg"
+            ]
+        },
+        {
+            "episode_id": "ep_002",
+            "classes": [
+                "supernova",
+                "variable_star",
+                "quasar"
+            ],
+            "support": {
+                "supernova": [
+                    "sn_1.jpg",
+                    "sn_2.jpg",
+                    "sn_3.jpg",
+                    "sn_4.jpg",
+                    "sn_5.jpg"
+                ],
+                "variable_star": [
+                    "vs_1.jpg",
+                    "vs_2.jpg",
+                    "vs_3.jpg",
+                    "vs_4.jpg",
+                    "vs_5.jpg"
+                ],
+                "quasar": [
+                    "q_1.jpg",
+                    "q_2.jpg",
+                    "q_3.jpg",
+                    "q_4.jpg",
+                    "q_5.jpg"
+                ]
+            },
+            "query": [
+                "sn_test.jpg",
+                "vs_test.jpg",
+                "q_test.jpg",
+                "sn_test2.jpg",
+                "vs_test2.jpg",
+                "q_test2.jpg"
+            ]
+        }
+    ]
+}

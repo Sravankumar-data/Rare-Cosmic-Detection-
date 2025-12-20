@@ -1,5 +1,5 @@
 project:
-  name: adaptive-mlops-fewshot
+  name: "Adaptive MLOps and Few-Shot Learning Framework for Rare Cosmic Event Detection"
   version: 0.1.0
 
 paths:
@@ -25,9 +25,9 @@ data_sources:
     api_url: "https://ztf.uw.edu/alerts/public"
     irsa:
       base_url: "https://irsa.ipac.caltech.edu/ibe/search/ztf/products/sci"
-      timeout: 60
+      timeout: 120  # Increased for slow network
       format: "json"
-      max_rows: 200
+      max_rows: 10  # Reduced for faster response
       filters: ["zg", "zr"]
       cone_search:
         ra: 210.8023
@@ -36,12 +36,11 @@ data_sources:
       # mjd_range: [59800, 59850]
   tess:
     description: "Transiting Exoplanet Survey Satellite light curves"
-    access: "https://mast.stsci.edu/api/v0.1"
+    access: "https://mast.stsci.edu/tesscut/api/v0.1"
     auth_env: "TESS_API_TOKEN"
-    invoke_url: "https://mast.stsci.edu/api/v0/invoke"
-    observation_service: "Mast.Caom.Filtered"
-    product_service: "Mast.Caom.Products"
-    download_url: "https://mast.stsci.edu/api/v0.1/Download/file"
+    tesscut_url: "https://mast.stsci.edu/tesscut/api/v0.1"
+    targets: ["Tic 25155310", "Tic 233087856", "Tic 261136679", "Tic 441462736"] # Known exoplanet hosts
+    download_url: "https://mast.stsci.edu/tesscut/api/v0.1/astrocut"
     query:
       pagesize: 5
       columns: ["obsid", "target_name", "sequence_number"]

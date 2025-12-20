@@ -1,4 +1,4 @@
-# Avatar Project - Complete Documentation
+# Adaptive MLOps and Few-Shot Learning Framework for Rare Cosmic Event Detection
 
 ## 📋 Table of Contents
 1. [Project Overview](#project-overview)
@@ -15,14 +15,20 @@
 
 ## 🎯 Project Overview
 
-**Avatar** is an Adaptive MLOps Framework for astronomical data analysis using few-shot learning. It ingests real-time data from multiple astronomical surveys (ZTF, TESS, MAST), trains a Prototypical Network for classification, and provides an interactive 3D web interface.
+**Cosmic Oracle** is an Adaptive MLOps Framework designed for the real-time detection of rare cosmic events. It combines immediate data ingestion with few-shot learning to identify anomalies in astronomical streams.
+
+### Core Philosophy: Hybrid Real-Time Architecture
+This framework solves the "Real-Time Training vs. Inference" dilemma using a **Sliding Window** strategy:
+1.  **Ingestion (The Mailbox)**: ZTF alerts are ingested in real-time (Seconds latency). TESS/MAST data are treated as static "Deep Space" anchors.
+2.  **Training (The Reader)**: The model is retrained in batches (e.g., daily) on the latest snapshot of data. It does *not* train continuously.
+3.  **Inference (The Action)**: The pre-trained model runs live inference on incoming ZTF alerts, providing instant classification.
 
 ### Core Technologies
 - **Backend**: Python 3.10, FastAPI, PyTorch
 - **Frontend**: Three.js, HTML/CSS/JavaScript
 - **MLOps**: DVC, MLflow
 - **Deployment**: Docker, Docker Compose
-- **Data Sources**: ZTF (IRSA), TESS (MAST), MAST CAOM
+- **Data Sources**: ZTF (Real-Time), TESS (Periodic), MAST (Archival)
 
 ---
 
@@ -31,24 +37,26 @@
 ### Data Pipeline
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Data Ingestion (DVC Pipeline)                              │
+│  Real-Time Ingestion Layer                                  │
 ├─────────────────────────────────────────────────────────────┤
-│  ZTF → ingest_ztf → build_ztf_features → features.parquet  │
-│  TESS → ingest_tess → build_tess_features → features.parquet│
-│  MAST → ingest_mast → build_mast_features → features.parquet│
+│  ZTF Stream  ---> BUFFER (data/raw/ztf) ---> Live Inference │
+│  TESS/MAST   ---> STORAGE (data/raw/...)                    │
 └─────────────────────────────────────────────────────────────┘
-                            ↓
+                            ↓ (Periodic Retraining Trigger)
 ┌─────────────────────────────────────────────────────────────┐
-│  Training (Prototypical Network)                            │
+│  Training Layer (Sliding Window)                            │
 ├─────────────────────────────────────────────────────────────┤
-│  ParquetDataset → EpisodeDataset → FewShotTrainer          │
-│  Output: artifacts/models/final_model.pt                    │
+│  1. Load Snapshot (ZTF + TESS + MAST)                       │
+│  2. Build Features (Parquet)                                │
+│  3. Train Prototypical Network (10 Epochs)                  │
+│  4. Save Model -> artifacts/models/final_model.pt           │
 └─────────────────────────────────────────────────────────────┘
-                            ↓
+                            ↓ (Model Update)
 ┌─────────────────────────────────────────────────────────────┐
-│  Serving (FastAPI)                                          │
+│  Serving Layer (FastAPI)                                    │
 ├─────────────────────────────────────────────────────────────┤
-│  /predict endpoint → Load model → Return predictions        │
+│  /predict endpoint <--- New ZTF Alert                       │
+│  Output: "Supernova" (98%)                                  │
 └─────────────────────────────────────────────────────────────┘
 ```
 

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Cosmic Oracle | Data Streams</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="src/static/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        .app-container {
+            grid-template-columns: 260px 1fr !important;
+            grid-template-areas:
+                "header header"
+                "sidebar center" !important;
+            grid-template-rows: 70px 1fr !important;
+            overflow: hidden !important;
+        }
+
+        .footer {
+            display: none !important;
+        }
+
+        .right-panel {
+            display: none !important;
+        }
+
+        .main-content {
+            grid-area: center !important;
+            grid-column: 2 / -1 !important;
+            grid-row: 2 / -1 !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: none !important;
+            overflow-y: auto;
+            position: relative;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo-container">
+                <div class="logo-icon"></div>
+                <h1>ADAPTIVE COSMIC ORACLE</h1>
+            </div>
+            <div class="header-controls">
+                <div class="status-indicator online">
+                    <span class="status-dot"></span>
+                    SYSTEM ONLINE
+                </div>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="nav-menu">
+                <a href="dashboard.html" class="nav-item">
+                    <span class="nav-icon">📊</span>
+                    DASHBOARD
+                </a>
+                <a href="pipeline.html" class="nav-item">
+                    <span class="nav-icon">🧠</span>
+                    AI MODELS
+                </a>
+                <a href="solar_sys/index.html" class="nav-item">
+                    <span class="nav-icon">☀️</span>
+                    SOLAR SYSTEM
+                </a>
+                <a href="datastreams.html" class="nav-item active">
+                    <span class="nav-icon">📡</span>
+                    DATA STREAMS
+                </a>
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    SETTINGS
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div id="datastreams-container" style="width: 100%; height: 100%;">
+                <!-- Data Streams View will be rendered here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Inline Script to Initialize Data Streams View -->
+    <script type="module">
+        import { renderDataStreams, updateDataStreamValues } from './src/static/js/modules/datastreams_core.js';
+        import { store } from './src/static/js/app.js?v=4';
+
+        // Wait for store to be ready then render
+        const init = () => {
+            if (store && store.datasets) {
+                renderDataStreams(document.getElementById('datastreams-container'), store);
+
+                // Start Update Loop for Real-Time Data (Every 0.5s for fast updates)
+                setInterval(() => {
+                    updateDataStreamValues(store);
+                }, 500);
+
+            } else {
+                // Fallback / Wait logic if store is slow
+                setTimeout(init, 500);
+            }
+        };
+        init();
+    </script>
+</body>
+
+</html>

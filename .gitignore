@@ -37,3 +37,11 @@ logs/
 # IDE
 .vscode/
 .idea/
+
+# System
+.DS_Store
+
+# MLflow
+mlruns/
+artifacts/
+

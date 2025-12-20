@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Cosmic Oracle | Explore</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="src/static/css/style.css?v=5">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+        console.log('Dashboard HTML loaded');
+        console.log('THREE available:', !!window.THREE);
+        window.addEventListener('error', function (e) {
+            console.error('Global error:', e.message);
+        });
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Global Header -->
+        <header class="app-header">
+            <div class="header-title">Adaptive Cosmic Oracle: Explore</div>
+            <div class="header-controls">
+                <div class="icon-btn" title="Notifications">🔔</div>
+                <div class="icon-btn" title="User Profile">👤</div>
+            </div>
+        </header>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-box">
+                <a href="/" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">⚡</span>
+                        <span>Dashboard</span>
+                    </div>
+                </a>
+                <div class="nav-item active">
+                    <span class="nav-icon">🔭</span>
+                    <span>Explore</span>
+                </div>
+                <div class="nav-item">
+                    <span class="nav-icon">📡</span>
+                    <span>Data Streams</span>
+                </div>
+                <a href="pipeline.html" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">🧠</span>
+                        <span>AI Models</span>
+                    </div>
+                </a>
+                <div class="nav-item">
+                    <span class="nav-icon">⚙️</span>
+                    <span>Settings</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Content (Solar System) -->
+        <main class="main-content" style="grid-column: center / right; grid-row: center / bottom-right;">
+            <div class="center-panel glass-panel">
+                <iframe src="/solar_sys/index.html?v=force35m"
+                    style="width: 100%; height: 100%; border: none; border-radius: 16px;"></iframe>
+            </div>
+        </main>
+
+        <!-- Right Panel Removed for Immersion -->
+
+        <!-- Bottom Panels Removed for Immersion -->
+
+        <!-- Global Footer -->
+
+    </div>
+
+    <script type="module" src="src/static/js/app.js?v=35"></script>
+</body>
+
+</html>

@@ -33,6 +33,10 @@ class BaseIngestor(abc.ABC):
         self.config = config
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.session = requests.Session()
+        self.session.headers.update({
+            "User-Agent": "CosmicOracle/1.0 (Research; +http://localhost)",
+            "Accept": "application/json"
+        })
         logger.debug("Initialized %s ingestor with output_dir=%s", source_name, output_dir)
         self._record_model = getattr(self, "record_model", None)
 
