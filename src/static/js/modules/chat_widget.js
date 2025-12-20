@@ -248,9 +248,9 @@ export class ChatWidget {
             this.robot = gltf.scene;
             this.scene.add(this.robot);
 
-            // Positioning for Full Body
-            this.robot.position.set(0, -2.5, 0); // Lowered legs
-            this.robot.scale.set(0.65, 0.65, 0.65); // Scaled down
+            // Positioning for Full Body - LIFTED UP
+            this.robot.position.set(0, -1.9, 0); // Lifted from -2.5 to -1.9
+            this.robot.scale.set(0.6, 0.6, 0.6); // Slightly scaled down from 0.65
 
             this.mixer = new THREE.AnimationMixer(this.robot);
             const clips = gltf.animations;
@@ -281,19 +281,7 @@ export class ChatWidget {
     }
 
     bindEvents() {
-        // We use renderer (canvas) as primary click target, but event propagates to orb div.
-        // OrbitControls might capture dragging, so 'click' usually still fires on mouseup if no move.
-        // We can add a fallback double-click or specific button?
-        // Actually, let's keep it simple: click on wrapper 'orb' toggles chat. Or separate button?
-        // OrbitControls consumes standard mouse events.
-
-        // Let's add a small overlapping "Chat" button if controls block it?
-        // No, standard orbit usually allows clicking through if not dragging.
-
-        // Simple listener
         this.orb.addEventListener('click', (e) => {
-            // Only toggle if not dragging? 
-            // Minimal conflict for now.
             this.toggleChat();
         });
 
