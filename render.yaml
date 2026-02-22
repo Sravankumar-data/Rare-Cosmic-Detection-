@@ -6,14 +6,10 @@ services:
     region: oregon # Or your preferred region
     healthCheckPath: /health
     envVars:
-      - key: PYTHONPATH
-        value: /app
       - key: GROQ_API_KEY
-        sync: false # Set manually in Render dashboard
+        sync: false
       - key: BREVO_API_KEY
-        sync: false # Set manually in Render dashboard
-      - key: PORT
-        value: 10000
+        sync: false
     # Optional: If you need persistence for a local SQLite db
     # disk:
     #   name: data

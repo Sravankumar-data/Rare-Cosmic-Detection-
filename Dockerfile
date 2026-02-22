@@ -11,20 +11,17 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the requirements file into the container at /app
-COPY requirements.txt /app/
+# Copy everything into the container
+COPY . .
 
-# Install any needed packages specified in requirements.txt
+# Install dependencies from requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the rest of the application code into the container
-COPY . /app
-
-# Expose port 8000
+# Expose port (Render will override this, but good for documentation)
 EXPOSE 8000
 
-# Define environment variable
+# Set PYTHONPATH to the current working directory (/app)
 ENV PYTHONPATH=/app
 
-# Run uvicorn when the container launches
-# Run uvicorn when the container launches, binding to the PORT env var provided by Render
-CMD ["sh", "-c", "uvicorn src.serving.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Use shell form of CMD to allow ${PORT} expansion automatically
+CMD uvicorn src.serving.api:app --host 0.0.0.0 --port ${PORT:-8000}
