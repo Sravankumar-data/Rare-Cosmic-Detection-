@@ -81,7 +81,28 @@ def build_features(input_dir: Path, output_dir: Path) -> None:
         return
 
     logger.info("Extracting features...")
-    feature_list = [extract_features(r) for r in records]
+    feature_list = []
+    
+    # Validation imports
+    from src.preprocessing.auto_labeler import AutoLabeler, EventType
+    
+    for r in records:
+        f = extract_features(r)
+        
+        # --- Auto-Labeling ---
+        try:
+             # TESS records contain "time" and "flux" as lists
+             t = r.get("time", [])
+             y = r.get("flux", [])
+             if isinstance(t, list) and isinstance(y, list) and len(t) > 0:
+                 f["label"] = AutoLabeler.classify(t, y).label.value
+             else:
+                 f["label"] = EventType.UNKNOWN_ANOMALY.value
+        except Exception:
+             f["label"] = EventType.UNKNOWN_ANOMALY.value
+             
+        feature_list.append(f)
+        
     df = pd.DataFrame(feature_list)
 
     output_file = output_dir / "features.parquet"

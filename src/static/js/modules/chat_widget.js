@@ -129,6 +129,18 @@ export class ChatWidget {
                 color: #cfd8dc;
                 border: 1px solid rgba(255, 255, 255, 0.1);
             }
+            .message.mission-topic {
+                border-color: #00f3ff !important;
+                color: #00f3ff !important;
+                background: rgba(0, 243, 255, 0.1) !important;
+                box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+            }
+            .message.general-topic {
+                border-color: #8b5cf6 !important;
+                color: #8b5cf6 !important;
+                background: rgba(139, 92, 246, 0.1) !important;
+                box-shadow: 0 0 10px rgba(139, 92, 246, 0.1);
+            }
             .chat-input-area {
                 padding: 15px;
                 border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -304,10 +316,24 @@ export class ChatWidget {
         if (this.isOpen) this.input.focus();
     }
 
-    addMessage(text, type) {
+    addMessage(text, type, extraClass = '') {
         const div = document.createElement('div');
-        div.className = `message ${type}`;
+        div.className = `message ${type} ${extraClass}`;
         div.innerText = text;
+
+        // Force colors via inline styles to override any specificy issues
+        if (extraClass === 'mission-topic') {
+            div.style.borderColor = '#00f3ff';
+            div.style.color = '#00f3ff';
+            div.style.backgroundColor = 'rgba(0, 243, 255, 0.1)';
+            div.style.boxShadow = '0 0 10px rgba(0, 243, 255, 0.1)';
+        } else if (extraClass === 'general-topic') {
+            div.style.borderColor = '#8b5cf6';
+            div.style.color = '#8b5cf6';
+            div.style.backgroundColor = 'rgba(139, 92, 246, 0.1)';
+            div.style.boxShadow = '0 0 10px rgba(139, 92, 246, 0.1)';
+        }
+
         this.messages.appendChild(div);
         this.messages.scrollTop = this.messages.scrollHeight;
     }
@@ -333,7 +359,20 @@ export class ChatWidget {
             });
             const data = await res.json();
             this.messages.removeChild(loadingDiv);
-            this.addMessage(data.response, 'ai');
+
+            // Parse Tag
+            let content = data.response;
+            let extraClass = '';
+
+            if (content.startsWith('[MISSION]')) {
+                content = content.replace('[MISSION]', '').trim();
+                extraClass = 'mission-topic';
+            } else if (content.startsWith('[GENERAL]')) {
+                content = content.replace('[GENERAL]', '').trim();
+                extraClass = 'general-topic';
+            }
+
+            this.addMessage(content, 'ai', extraClass);
         } catch (e) {
             this.messages.removeChild(loadingDiv);
             this.addMessage("Connection Error: Uplink failed.", 'ai');

@@ -55,9 +55,12 @@ class ParquetEpisodeDataset(IterableDataset):
                 continue
             
             df = pd.read_parquet(path)
-            # Add source column based on parent directory name (ztf/tess/mast)
-            source = path.parent.name
-            df["source_label"] = source
+            # Ensure label column exists (backward compatibility)
+            if "label" not in df.columns:
+                 # Fallback to source-based labeling if auto-labeler wasn't run
+                 logger.warning("File %s has no 'label' column. Falling back to source name.", path)
+                 df["label"] = path.parent.name
+            
             dfs.append(df)
         
         if not dfs:
@@ -69,7 +72,8 @@ class ParquetEpisodeDataset(IterableDataset):
         # Identify numeric feature columns (exclude ID columns and source_label)
         exclude_cols = {
             "object_id", "tic_id", "observation_id", "target_name", "target", 
-            "instrument", "filter", "filters", "source_label", "cadence", "sector", "sequence_number"
+            "instrument", "filter", "filters", "source_label", "cadence", "sector", "sequence_number",
+            "label", "irsa_payload"
         }
         feature_cols = [c for c in full_df.columns if c not in exclude_cols and pd.api.types.is_numeric_dtype(full_df[c])]
         
@@ -78,9 +82,9 @@ class ParquetEpisodeDataset(IterableDataset):
         # Fill NaNs with 0 (padding for missing features across sources)
         self.features = torch.tensor(full_df[feature_cols].fillna(0.0).values, dtype=torch.float32)
         
-        # Encode source labels
-        self.labels = full_df["source_label"].astype("category").cat.codes
-        self.label_map = dict(enumerate(full_df["source_label"].astype("category").cat.categories))
+        # Encode LABELS (Event Types) instead of sources
+        self.labels = full_df["label"].astype("category").cat.codes
+        self.label_map = dict(enumerate(full_df["label"].astype("category").cat.categories))
         self.classes = torch.tensor(self.labels.values, dtype=torch.long)
         self.unique_classes = torch.unique(self.classes)
         

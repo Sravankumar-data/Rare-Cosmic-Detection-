@@ -23,4 +23,5 @@ EXPOSE 8000
 ENV PYTHONPATH=/app
 
 # Run uvicorn when the container launches
-CMD ["uvicorn", "src.serving.api:app", "--host", "0.0.0.0", "--port", "8000"]
+# Run uvicorn when the container launches, binding to the PORT env var provided by Render
+CMD ["sh", "-c", "uvicorn src.serving.api:app --host 0.0.0.0 --port ${PORT:-8000}"]

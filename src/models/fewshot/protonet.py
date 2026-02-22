@@ -21,7 +21,7 @@ class Episode:
 class SimpleEmbedding(nn.Module):
     """Placeholder embedding network configurable for 1D or 2D inputs."""
 
-    def __init__(self, input_channels: int = 1, feature_dim: int = 64) -> None:
+    def __init__(self, input_dim: int = 5, input_channels: int = 1, feature_dim: int = 64) -> None:
         super().__init__()
         self.feature_dim = feature_dim
         self.conv = nn.Sequential(
@@ -37,7 +37,7 @@ class SimpleEmbedding(nn.Module):
         self.conv_projection = nn.Linear(64, feature_dim)
         self.mlp = nn.Sequential(
             nn.Flatten(),
-            nn.LazyLinear(128),
+            nn.Linear(input_dim, 128),  # Fixed input dimension instead of LazyLinear
             nn.ReLU(inplace=True),
             nn.Linear(128, feature_dim),
         )

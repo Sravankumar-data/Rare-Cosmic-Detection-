@@ -5,114 +5,114 @@ stages:
     deps:
     - path: configs/base.yaml
       hash: md5
-      md5: ae4563dc2bae0c64f03b3e7e89acc33c
-      size: 1850
+      md5: 75125bc654109cff06e6336b390bca2b
+      size: 2001
     - path: scripts/ingest_stream.py
       hash: md5
       md5: 2d56f1264248e46c0c47cfc92a52eacd
       size: 8317
     - path: src/data_ingestion
       hash: md5
-      md5: 8665eb31b85e9a5b32933b3016ca965b.dir
-      size: 102128
+      md5: 1909c32a4dae11a5cdd6211cb91bb394.dir
+      size: 81357
       nfiles: 18
     outs:
     - path: data/raw/ztf
       hash: md5
-      md5: c270d123961974ac71e0a8eb4aaa7ca3.dir
-      size: 9839
-      nfiles: 26
+      md5: 144cdf15504895dc4b64ced3c5f5c88b.dir
+      size: 69033
+      nfiles: 417
   build_ztf_features:
     cmd: python scripts/build_ztf_features.py data/raw/ztf --output-dir 
       data/processed/ztf
     deps:
     - path: data/raw/ztf
       hash: md5
-      md5: c270d123961974ac71e0a8eb4aaa7ca3.dir
-      size: 9839
-      nfiles: 26
+      md5: 144cdf15504895dc4b64ced3c5f5c88b.dir
+      size: 69033
+      nfiles: 417
     - path: scripts/build_ztf_features.py
       hash: md5
-      md5: ca5918ef924bcbdee139faf6b394c65b
-      size: 3650
+      md5: 323a1b94e1a0385ad9e0aa9f4819c8cc
+      size: 4531
     outs:
     - path: data/processed/ztf
       hash: md5
-      md5: 7af4c6ae78e6d48022388a0813891dc1.dir
-      size: 4478
+      md5: 9fc8f6d46318ddee701da1b8b3874cbd.dir
+      size: 5608
       nfiles: 1
   ingest_tess:
     cmd: python scripts/ingest_stream.py --source tess --limit 25
     deps:
     - path: configs/base.yaml
       hash: md5
-      md5: ae4563dc2bae0c64f03b3e7e89acc33c
-      size: 1850
+      md5: 75125bc654109cff06e6336b390bca2b
+      size: 2001
     - path: scripts/ingest_stream.py
       hash: md5
       md5: 2d56f1264248e46c0c47cfc92a52eacd
       size: 8317
     - path: src/data_ingestion
       hash: md5
-      md5: 8665eb31b85e9a5b32933b3016ca965b.dir
-      size: 102128
+      md5: 1909c32a4dae11a5cdd6211cb91bb394.dir
+      size: 81357
       nfiles: 18
     outs:
     - path: data/raw/tess
       hash: md5
-      md5: 21b4e76ec9ef84bf400a51954eeb5062.dir
-      size: 564844
-      nfiles: 26
+      md5: 3dd6724b3b2f57852f33ee8655a1e75f.dir
+      size: 107033
+      nfiles: 5
   build_tess_features:
     cmd: python scripts/build_tess_features.py data/raw/tess --output-dir 
       data/processed/tess
     deps:
     - path: data/raw/tess
       hash: md5
-      md5: 21b4e76ec9ef84bf400a51954eeb5062.dir
-      size: 564844
-      nfiles: 26
+      md5: 3dd6724b3b2f57852f33ee8655a1e75f.dir
+      size: 107033
+      nfiles: 5
     - path: scripts/build_tess_features.py
       hash: md5
-      md5: f24a9ad1600fcbc92be2d3cac21a1bd5
-      size: 3072
+      md5: edb864d643056b7879fe3bda8f14c389
+      size: 3746
     outs:
     - path: data/processed/tess
       hash: md5
-      md5: c3c59555ab5af05049b5bb53a10d0f8c.dir
-      size: 7952
+      md5: 6b0236790cc6e6e2ac6a86657f74de7a.dir
+      size: 7461
       nfiles: 1
   ingest_mast:
     cmd: python scripts/ingest_stream.py --source mast --limit 25
     deps:
     - path: configs/base.yaml
       hash: md5
-      md5: ae4563dc2bae0c64f03b3e7e89acc33c
-      size: 1850
+      md5: 75125bc654109cff06e6336b390bca2b
+      size: 2001
     - path: scripts/ingest_stream.py
       hash: md5
       md5: 2d56f1264248e46c0c47cfc92a52eacd
       size: 8317
     - path: src/data_ingestion
       hash: md5
-      md5: 8665eb31b85e9a5b32933b3016ca965b.dir
-      size: 102128
+      md5: 1909c32a4dae11a5cdd6211cb91bb394.dir
+      size: 81357
       nfiles: 18
     outs:
     - path: data/raw/mast
       hash: md5
-      md5: e19ee20d997600d0bf1200e2a5179cdd.dir
-      size: 4271
-      nfiles: 26
+      md5: 254137cafe2729728cc49d84b8abf256.dir
+      size: 899
+      nfiles: 1
   build_mast_features:
     cmd: python scripts/build_mast_features.py data/raw/mast --output-dir 
       data/processed/mast
     deps:
     - path: data/raw/mast
       hash: md5
-      md5: e19ee20d997600d0bf1200e2a5179cdd.dir
-      size: 4271
-      nfiles: 26
+      md5: 254137cafe2729728cc49d84b8abf256.dir
+      size: 899
+      nfiles: 1
     - path: scripts/build_mast_features.py
       hash: md5
       md5: e13c69a8fcd6f64f99c7b4064610c15b
@@ -120,26 +120,26 @@ stages:
     outs:
     - path: data/processed/mast
       hash: md5
-      md5: 430d48411e9a1320225e84edfd972a8b.dir
-      size: 5517
+      md5: b9d8536f8e260b3a3f0b0b2a3b8cd629.dir
+      size: 1012
       nfiles: 1
   train_model:
     cmd: python scripts/train_model.py --epochs 10
     deps:
     - path: data/processed/mast
       hash: md5
-      md5: 430d48411e9a1320225e84edfd972a8b.dir
-      size: 5517
+      md5: b9d8536f8e260b3a3f0b0b2a3b8cd629.dir
+      size: 1012
       nfiles: 1
     - path: data/processed/tess
       hash: md5
-      md5: c3c59555ab5af05049b5bb53a10d0f8c.dir
-      size: 7952
+      md5: 6e16cd2b3061d274391b38085cd2f0f3.dir
+      size: 7449
       nfiles: 1
     - path: data/processed/ztf
       hash: md5
-      md5: 7af4c6ae78e6d48022388a0813891dc1.dir
-      size: 4478
+      md5: 1822a9e98dd8bd8e4166c26e2ed62013.dir
+      size: 5579
       nfiles: 1
     - path: scripts/train_model.py
       hash: md5
@@ -147,5 +147,5 @@ stages:
       size: 3137
     - path: src/datasets/parquet_dataset.py
       hash: md5
-      md5: 8caf5bdfefc4c6e428aaed1bf67c71ad
-      size: 6011
+      md5: b394645035537d0d10036b4d0ec87847
+      size: 6253

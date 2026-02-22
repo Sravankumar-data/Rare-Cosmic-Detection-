@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Cosmic Oracle | Sign Up</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0a0e1a;
+            font-family: 'Inter', sans-serif;
+            display: block;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .login-container {
+            position: absolute;
+            right: 15%;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            width: 320px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #fff;
+            margin-bottom: 30px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            color: #a0aec0;
+            font-size: 0.8em;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            border-color: #00d9ff;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(45deg, #00d9ff, #0077ff);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: scale(1.02);
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+            font-size: 0.8em;
+            margin-top: 10px;
+            height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .link-text {
+            color: #a0aec0;
+            font-size: 0.9em;
+            margin-top: 20px;
+            display: block;
+        }
+
+        .link-text a {
+            color: #00d9ff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="login-container">
+        <h2>NEW COMMANDER</h2>
+        <div class="input-group">
+            <label>USERNAME</label>
+            <input type="text" id="username" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>EMAIL</label>
+            <input type="email" id="email" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label>PASSWORD</label>
+            <input type="password" id="password">
+        </div>
+        <button id="signup-btn">CREATE PROFILE</button>
+        <div class="error-msg" id="error-msg">REGISTRATION FAILED</div>
+        <span class="link-text">Already have access? <a href="login.html">Login</a></span>
+    </div>
+
+    <!-- Three.js (Reusing simple starfield for signup to keep it light) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Simple Starfield Background
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a0e1a, 0.02);
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 20;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 1000;
+        const posArray = new Float32Array(starCount * 3);
+        const velocityArray = new Float32Array(starCount); // Custom velocity for each star
+
+        for (let i = 0; i < starCount * 3; i += 3) {
+            posArray[i] = (Math.random() - 0.5) * 100;
+            posArray[i + 1] = (Math.random() - 0.5) * 100;
+            posArray[i + 2] = (Math.random() - 0.5) * 100;
+            // velocity
+            velocityArray[i / 3] = 0.02 + Math.random() * 0.05;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.1 });
+        const stars = new THREE.Points(starGeo, starMat);
+        scene.add(stars);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            // Move stars towards camera
+            const positions = stars.geometry.attributes.position.array;
+            for (let i = 2; i < positions.length; i += 3) {
+                positions[i] += velocityArray[i / 3];
+                if (positions[i] > 20) {
+                    positions[i] = -80;
+                }
+            }
+            stars.geometry.attributes.position.needsUpdate = true;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Sign Up Logic
+        const usernameInput = document.getElementById('username');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const signupBtn = document.getElementById('signup-btn');
+        const errorMsg = document.getElementById('error-msg');
+
+        signupBtn.addEventListener('click', async () => {
+            const username = usernameInput.value;
+            const email = emailInput.value;
+            const password = passwordInput.value;
+
+            if (!username || !email || !password) {
+                errorMsg.innerText = "ALL FIELDS REQUIRED";
+                errorMsg.style.opacity = 1;
+                return;
+            }
+
+            try {
+                // Use relative URL to work on any host
+                const response = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                if (response.ok) {
+                    // Success
+                    signupBtn.innerText = "PROFILE CREATED";
+                    signupBtn.style.background = "#00ff88"; // Green
+                    setTimeout(() => window.location.href = 'login.html', 1500);
+                } else {
+                    let errorMessage = "REGISTRATION FAILED";
+                    try {
+                        const data = await response.json();
+                        errorMessage = data.detail || errorMessage;
+                    } catch (e) {
+                        errorMessage = `Error ${response.status}: Server issue`;
+                    }
+                    errorMsg.innerText = errorMessage;
+                    errorMsg.style.opacity = 1;
+                }
+            } catch (err) {
+                console.error(err);
+                errorMsg.innerText = "SERVER CONNECTION ERROR";
+                errorMsg.style.opacity = 1;
+            }
+        });
+    </script>
+</body>
+
+</html>

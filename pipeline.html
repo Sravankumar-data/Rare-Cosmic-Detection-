@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cosmic Oracle | AI Models</title>
+    <!-- <script>if (!localStorage.getItem("isAuthenticated")) window.location.href = "login.html";</script> -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Inter:wght@300;400;600&display=swap"
@@ -71,27 +72,33 @@
 
         <!-- Sidebar -->
         <aside class="sidebar">
-            <div class="nav-menu">
-                <a href="dashboard.html" class="nav-item">
-                    <span class="nav-icon">📊</span>
-                    DASHBOARD
+            <div class="sidebar-box">
+                <a href="dashboard.html" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">⚡</span>
+                        <span>Dashboard</span>
+                    </div>
                 </a>
-                <a href="pipeline.html" class="nav-item active">
+                <a href="explore.html" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">🔭</span>
+                        <span>Explore</span>
+                    </div>
+                </a>
+                <a href="datastreams.html" style="text-decoration: none;">
+                    <div class="nav-item">
+                        <span class="nav-icon">📡</span>
+                        <span>Data Streams</span>
+                    </div>
+                </a>
+                <div class="nav-item active">
                     <span class="nav-icon">🧠</span>
-                    AI MODELS
-                </a>
-                <a href="solar_sys/index.html" class="nav-item">
-                    <span class="nav-icon">☀️</span>
-                    SOLAR SYSTEM
-                </a>
-                <a href="datastreams.html" class="nav-item">
-                    <span class="nav-icon">📡</span>
-                    DATA STREAMS
-                </a>
-                <a href="#" class="nav-item">
+                    <span>AI Models</span>
+                </div>
+                <div class="nav-item">
                     <span class="nav-icon">⚙️</span>
-                    SETTINGS
-                </a>
+                    <span>Settings</span>
+                </div>
             </div>
         </aside>
 

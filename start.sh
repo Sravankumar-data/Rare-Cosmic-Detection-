@@ -5,12 +5,23 @@
 echo "🚀 Initializing Adaptive MLOps Framework..."
 
 # 1. Check for Docker
-if ! command -v docker &> /dev/null; then
-    echo "❌ Docker is not installed. Please install Docker Desktop first."
-    exit 1
+DOCKER_RUNNING=false
+if command -v docker &> /dev/null; then
+    if docker info &> /dev/null; then
+        DOCKER_RUNNING=true
+        echo "✅ Docker is running."
+    else
+        echo "⚠️  Docker is installed but not running."
+    fi
+else
+    echo "⚠️  Docker is not installed."
 fi
 
-echo "✅ Docker found."
+if [ "$DOCKER_RUNNING" = false ]; then
+    echo "⚠️  Cannot use Docker. Falling back to local run..."
+    ./run_local.sh
+    exit $?
+fi
 
 # 2. Find Available Port
 API_PORT=8000

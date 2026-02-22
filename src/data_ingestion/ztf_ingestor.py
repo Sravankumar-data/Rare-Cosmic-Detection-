@@ -6,7 +6,12 @@ import logging
 from pathlib import Path
 from typing import Any, Iterable
 
-from alerce.core import Alerce
+import pandas as pd
+try:
+    from alerce.core import Alerce
+except ImportError:
+    Alerce = None
+    logging.getLogger("ztf_ingestor").warning("alerce not installed. ZTF live fetching disabled.")
 
 from .base import BaseIngestor
 from .schemas import ZTFRecord
@@ -37,75 +42,76 @@ class ZTFIngestor(BaseIngestor):
         # Limits apply to objects, not rows.
         
         try:
-            # Step 1: Query Objects
-            objects = self.client.query_objects(
-                classifier="lc_classifier", 
-                class_name="Periodic-Other", 
-                limit=limit
-            )
-            
+            # Step 1: Query Objects from multiple classes for diversity
+            classes_of_interest = ["SN", "AGN", "Variable", "Asteroid", "Periodic-Other"]
             records = []
-            if objects is not None and not objects.empty:
-                logger.info("Found %d objects via ALeRCE", len(objects))
-                
-                # Step 2: For each object, get lightcurve
-                for _, obj_row in objects.iterrows():
-                    oid = obj_row["oid"]
-                    try:
-                        lc = self.client.query_lightcurve(oid)
-                        # lc is a dict with keys 'detections' (list) and 'non_detections' (list)
-                        detections = lc.get("detections", [])
-                        
-                        if detections:
-                            # Flatten detections into records
-                            # detections is a list of dicts
-                            for det in detections:
-                                record = self._parse_alerce_detection(obj_row, det)
-                                if record:
-                                    records.append(record)
-                    except Exception as e:
-                        logger.warning("Failed to fetch lightcurve for %s: %s", oid, e)
-                        continue # Skip bad objects
             
-            logger.info("Fetched %d ZTF detection records via ALeRCE", len(records))
+            # Distribute limit across classes
+            per_class_limit = max(10, limit // len(classes_of_interest))
+            
+            for cls in classes_of_interest:
+                logger.info(f"Querying ZTF objects for class: {cls} (limit={per_class_limit})")
+                try:
+                    # Note: class_name parameter might vary by classifier version, using generic query if possible
+                    # or iterating common ALeRCE taxonomy classes
+                    objects = self.client.query_objects(
+                        classifier="lc_classifier", 
+                        class_name=cls, 
+                        limit=per_class_limit
+                    )
+                    
+                    if objects is not None and not objects.empty:
+                        logger.info(f"Found {len(objects)} objects for class {cls}")
+                        
+                        # Step 2: For each object, get lightcurve
+                        for _, obj_row in objects.iterrows():
+                            oid = obj_row["oid"]
+                            try:
+                                lc = self.client.query_lightcurve(oid)
+                                detections = lc.get("detections", [])
+                                
+                                if detections:
+                                    for det in detections:
+                                        record = self._parse_alerce_detection(obj_row, det)
+                                        if record:
+                                            # Inject the ALeRCE class label into the record for training usage maybe?
+                                            # The current schema might not support it, but we can rely on AutoLabeler later
+                                            # or just trust the diversity of input features.
+                                            records.append(record)
+                            except Exception as e:
+                                continue
+                except Exception as e:
+                    logger.warning(f"Failed to query class {cls}: {e}")
+                    continue
+            
+            logger.info(f"Fetched {len(records)} ZTF detection records via ALeRCE")
             return records
 
         except Exception as e:
-            logger.error("ALeRCE API failed: %s", e)
+            logger.error(f"ALeRCE API failed: {e}")
             return []
 
-    def _parse_alerce_detection(self, obj_row: Any, det: Any) -> dict[str, Any] | None:
+    def _parse_alerce_detection(self, obj_row: pd.Series, det: dict[str, Any]) -> dict[str, Any] | None:
+        """Convert ALeRCE detection dict + object metadata to ZTFRecord."""
         try:
-            # Mapping ALeRCE columns to ZTFRecord schema
-            # obj_row: oid, meanra, meandec
-            # det: mjd, magpsf, fid (1=g, 2=r)
-            
-            # The detection dict might not have 'oid', use the parent object's oid
-            object_id = str(obj_row["oid"])
-            
-            # Prefer detection coordinates, fallback to mean coordinates
-            ra = float(det.get("ra", obj_row["meanra"]))
-            dec = float(det.get("dec", obj_row["meandec"]))
-            
-            mjd = float(det["mjd"])
-            mag = float(det["magpsf"])
-            
-            fid = det["fid"]
-            filter_code = "g" if fid == 1 else "r" if fid == 2 else "i" if fid == 3 else "unknown"
-
+            # Basic validation
+            if not det.get("magpsf"):
+                return None
+                
             return {
-                "object_id": object_id,
-                "ra": ra,
-                "dec": dec,
-                "mjd": mjd,
-                "mag_psf": mag,
-                "filter": filter_code,
-                "irsa_payload": {} # No raw payload
+                "object_id": str(obj_row["oid"]),
+                "candidate_id": str(det.get("candid", "")),
+                "ra": float(obj_row["meanra"]),
+                "dec": float(obj_row["meandec"]),
+                "filter": "g" if det.get("fid") == 1 else "r", # 1=g, 2=r roughly
+                "mag_psf": float(det["magpsf"]),
+                "mag_err": float(det.get("sigmapsf", 0.0)),
+                "mjd": float(det["mjd"]),
+                "raw_payload": det # Store full payload if needed
             }
         except Exception as e:
-            logger.warning("Failed to parse row for object %s: %s", obj_row.get("oid", "unknown"), e)
+            logger.debug(f"Error parsing detection: {e}")
             return None
-
 
 def create_ztf_ingestor(output_dir: Path, config: dict[str, Any]) -> ZTFIngestor:
     return ZTFIngestor(source_name="ztf", output_dir=output_dir, config=config)

@@ -6,10 +6,14 @@ import logging
 from pathlib import Path
 from typing import Any, Iterable
 
-from astroquery.mast import Observations
-
 from .base import BaseIngestor
 from .schemas import MASTRecord
+
+try:
+    from astroquery.mast import Observations
+except ImportError:
+    Observations = None
+    logging.getLogger("mast_ingestor").warning("astroquery not installed. MAST ingestion disabled.")
 
 logger = logging.getLogger(__name__)
 

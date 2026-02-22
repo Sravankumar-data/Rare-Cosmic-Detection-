@@ -47,7 +47,8 @@ def main() -> None:
     
     dataset = ParquetEpisodeDataset(
         feature_paths=feature_paths,
-        n_way=3,  # ZTF, TESS, MAST
+        n_way=5,  # Increased for Event Types (Flare, SN, Transit, etc.)
+
         k_shot=5,
         q_query=5,
         episodes=args.episodes

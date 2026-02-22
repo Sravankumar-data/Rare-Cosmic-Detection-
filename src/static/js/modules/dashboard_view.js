@@ -48,34 +48,17 @@ export function renderDashboard(container, store) {
                     <div class="widget-header">
                         <span class="widget-title">UPCOMING PREDICTIONS</span>
                     </div>
-                    <div class="prediction-list">
-                        <!-- Item 1 -->
-                        <div class="pred-item active">
-                            <div class="pred-row">
-                                <span class="pred-label">Event:</span>
-                                <span class="pred-countdown">Countdown 01:53:33</span>
-                            </div>
-                            <div class="pred-value">Supernova SN2024</div>
-                            <div class="progress-bar"><div class="fill" style="width: 85%"></div></div>
-                        </div>
-                        
-                        <!-- Item 2 -->
+                    <div class="prediction-list" id="prediction-list-container">
+                        ${predictions.length > 0 ? predictions.map(p => `
                         <div class="pred-item">
                             <div class="pred-row">
                                 <span class="pred-label">Event:</span>
-                                <span class="pred-prob text-green">Probability 90</span>
+                                <span class="pred-prob text-green">Conf: ${p.confidence}%</span>
                             </div>
-                            <div class="pred-value">Gamma-Ray Burst</div>
+                            <div class="pred-value">${p.event}</div>
+                            <div class="pred-date" style="font-size: 0.75rem; color: #94a3b8;">${new Date(p.timestamp).toLocaleTimeString()}</div>
                         </div>
-                        
-                        <!-- Item 3 -->
-                        <div class="pred-item">
-                            <div class="pred-row">
-                                <span class="pred-label">Event:</span>
-                                <span class="pred-prob text-muted">Probability 45</span>
-                            </div>
-                            <div class="pred-value">Asteroid 2024-X1</div>
-                        </div>
+                        `).join('') : '<div class="pred-item"><span class="pred-date">Scanning deep space...</span></div>'}
                     </div>
                 </div>
 
@@ -99,6 +82,46 @@ export function renderDashboard(container, store) {
     initChart(labels, solarData);
 }
 
+// Exportable update function to avoid re-rendering the whole dashboard (which resets the Globe)
+export function updatePredictionsWidget(predictions) {
+    const container = document.getElementById('upcoming-predictions-list');
+    if (!container) return;
+
+    // Sort by confidence (High to Low) to bring critical events to top
+    const sortedPredictions = [...predictions].sort((a, b) => parseFloat(b.confidence) - parseFloat(a.confidence));
+
+    container.innerHTML = sortedPredictions.length > 0 ? sortedPredictions.map(p => {
+        // Formatting Logic
+        let confidenceVal = parseFloat(p.confidence);
+        // Handle case where confidence is 0.0-1.0 vs 0-100
+        if (confidenceVal < 1.0) confidenceVal *= 100;
+
+        let displayConf = confidenceVal.toFixed(1);
+        let confColor = '#00ff88'; // Green
+        if (confidenceVal < 80) confColor = '#facc15'; // Yellow
+        if (confidenceVal < 60) confColor = '#ef4444'; // Red
+
+        let displayEvent = p.event;
+        if (displayEvent === "Unknown Anomaly") displayEvent = "Unidentified Signal";
+        if (displayEvent === "Planet Crossing") displayEvent = "Exoplanet Transit";
+
+        return `
+        <div class="pred-item" style="border-left: 3px solid ${confColor};">
+            <div class="pred-info">
+                <div class="pred-name" style="color: #fff; font-weight: 600;">${displayEvent.toUpperCase()}</div>
+                <div class="pred-date" style="font-size: 0.75rem; color: #94a3b8; font-family: 'JetBrains Mono';">
+                    T+${new Date(p.timestamp).toLocaleTimeString([], { hour12: false })}
+                </div>
+            </div>
+            <div class="pred-prob" style="color: ${confColor}; text-align: right;">
+                <div style="font-size: 0.7rem; opacity: 0.7;">CONFIDENCE</div>
+                ${displayConf}%
+            </div>
+        </div>
+        `;
+    }).join('') : '<div class="pred-item"><span class="pred-date">Scanning deep space sector...</span></div>';
+}
+
 function initChart(labels, data) {
     const ctx = document.getElementById('solarChart').getContext('2d');
 
@@ -107,6 +130,9 @@ function initChart(labels, data) {
     gradient.addColorStop(0, 'rgba(188, 19, 254, 0.4)'); // Vibrant purple at top
     gradient.addColorStop(0.5, 'rgba(188, 19, 254, 0.1)'); // Fades out
     gradient.addColorStop(1, 'rgba(188, 19, 254, 0.0)'); // Transparent at bottom
+
+    const existingChart = Chart.getChart(ctx);
+    if (existingChart) existingChart.destroy();
 
     new Chart(ctx, {
         type: 'line',
@@ -453,3 +479,116 @@ style.textContent = `
     @keyframes spin-rev { from { transform: translate(-50%, -50%) rotate(360deg); } to { transform: translate(-50%, -50%) rotate(0deg); } }
 `;
 document.head.appendChild(style);
+let celestialMapInstance = null;
+
+export function initCelestialMap(predictions) {
+    const ctx = document.getElementById('celestialMapChart');
+    if (!ctx) return;
+
+    // Transform predictions into Celestial Coordinates {x: RA, y: Dec}
+    // If real RA/Dec isn't available, simulate it for the demo
+    const chartData = predictions.map((p, index) => {
+        // Deterministic pseudo-random based on timestamp or index to keep points stable during updates
+        // Fix: timestamp might be a number, safe convert to string
+        const tsStr = String(p.timestamp || "");
+        const seed = tsStr.length > 0 ? tsStr.charCodeAt(tsStr.length - 1) : index;
+
+        // Support both flat p.ra and nested p.coordinates.ra
+        const ra = p.coordinates?.ra ?? p.ra;
+        const dec = p.coordinates?.dec ?? p.dec;
+
+        return {
+            x: (ra !== undefined) ? ra : (Math.random() * 360), // Right Ascension: 0-360 deg
+            y: (dec !== undefined) ? dec : ((Math.random() * 180) - 90), // Declination: -90 to +90 deg
+            confidence: parseFloat(p.confidence) // Keep confidence for styling
+        };
+    });
+
+    const existingChart = Chart.getChart(ctx);
+    if (existingChart) existingChart.destroy();
+
+    celestialMapInstance = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Event Locations',
+                data: chartData,
+                backgroundColor: (context) => {
+                    const val = context.raw?.confidence || 0;
+                    return val > 80 ? '#00ff88' : (val > 50 ? '#00f3ff' : '#ff0055');
+                },
+                borderColor: 'rgba(255, 255, 255, 0.8)',
+                borderWidth: 1,
+                pointRadius: 6,
+                pointHoverRadius: 9,
+                pointStyle: 'crossRot' // Star-like shape
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 800
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => `RA: ${ctx.raw.x.toFixed(1)}°, Dec: ${ctx.raw.y.toFixed(1)}° (Conf: ${ctx.raw.confidence}%)`
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'linear',
+                    min: 0,
+                    max: 360,
+                    title: {
+                        display: true,
+                        text: 'Right Ascension (°)',
+                        color: '#64748b',
+                        font: { size: 9, family: "'JetBrains Mono'" }
+                    },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#64748b', font: { size: 9 }, stepSize: 60 }
+                },
+                y: {
+                    type: 'linear',
+                    min: -90,
+                    max: 90,
+                    title: {
+                        display: true,
+                        text: 'Declination (°)',
+                        color: '#64748b',
+                        font: { size: 9, family: "'JetBrains Mono'" }
+                    },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#64748b', font: { size: 9 }, stepSize: 30 }
+                }
+            }
+        }
+    });
+}
+
+export function updateCelestialMap(predictions) {
+    if (!celestialMapInstance) {
+        initCelestialMap(predictions);
+        return;
+    }
+
+    // Preserve previous coordinates if possible to avoid jumping points unless it's a new event
+    // For this demo, we'll re-generate or assume the backend provides stable coordinates in future
+    const newData = predictions.map((p, index) => {
+        const ra = p.coordinates?.ra ?? p.ra;
+        const dec = p.coordinates?.dec ?? p.dec;
+
+        return {
+            x: (ra !== undefined) ? ra : (Math.random() * 360),
+            y: (dec !== undefined) ? dec : ((Math.random() * 180) - 90),
+            confidence: parseFloat(p.confidence)
+        };
+    });
+
+    celestialMapInstance.data.datasets[0].data = newData;
+    celestialMapInstance.update('none');
+}

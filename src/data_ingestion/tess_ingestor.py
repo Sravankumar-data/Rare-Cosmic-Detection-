@@ -10,7 +10,14 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 import numpy as np
-from astropy.io import fits
+try:
+    from astropy.io import fits
+    from astropy.table import Table
+except ImportError:
+    fits = None
+    Table = None
+    logger = logging.getLogger(__name__)
+    logger.warning("astropy not installed. TESS ingestion disabled.")
 
 from .base import BaseIngestor
 from .schemas import TESSRecord
@@ -38,84 +45,103 @@ class TESSIngestor(BaseIngestor):
     # ------------------------------------------------------------------
 
     def _fetch_from_tesscut(self, limit: int) -> list[dict[str, Any]]:
-        tesscut_url = self.config.get("tesscut_url", "https://mast.stsci.edu/tesscut/api/v0.1")
-        targets = self.config.get("targets", ["Tic 25155310"])
-        
+        # Use astroquery to find many TESS observations if possible, or fallback to expanded hardcoded list
         records: list[dict[str, Any]] = []
-        headers = self.get_auth_header()
-
-        for target in targets:
-            if len(records) >= limit:
-                break
+        
+        try:
+            from astroquery.mast import Observations
             
-            # 1. Resolve object to coordinates (simulated here or use an external service if needed)
-            # For simplicity, we'll try to use the 'sector' endpoint which accepts object names too if supported,
-            # but TESScut mainly wants RA/Dec or Object Name. The docs say 'sector' endpoint can take 'obj_id'.
+            # 1. Search for TESS Time Series
+            logger.info(f"Querying MAST for TESS timeseries (limit={limit})...")
+            # Query for TESS project, Sector 1 (good starting point), or just random large query
+            obs_table = Observations.query_criteria(
+                obs_collection="TESS",
+                dataproduct_type="timeseries",
+                target_name="*", # Wildcard? Or just don't specify target
+                sequence_number=1 # Sector 1 to start
+            )
             
-            try:
-                # Get Sectors for the target
-                sector_url = f"{tesscut_url}/sector"
-                params = {"obj_id": target} # Using moving target endpoint style or generally obj_id if supported
-                # Note: The docs showed /sector?ra=... or /moving_target/sector?obj_id=...
-                # Let's try to find it via the sector lookup first.
-                
-                # If we don't have RA/Dec, we might rely on the fact that these are known TICs.
-                # However, TESScut usually requires RA/DEC.
-                # FALLBACK: We will use a dedicated list of coordinate-based targets for reliability.
-                # Coordinates for TIC 25155310 (WASP-126): RA 63.4934, DEC -53.4831
-                # Coordinates for TIC 261136679 (Pi Mensae): RA 84.291188, DEC -80.469143
-                
-                # Let's use a hardcoded coordinate mapping for reliability in this demo context
-                target_coords = {
-                    "Tic 25155310": {"ra": 63.4934, "dec": -53.4831}, 
-                    "Tic 261136679": {"ra": 84.2912, "dec": -80.4691},
-                    "Tic 441462736": {"ra": 300.0, "dec": 45.0}, # Random
-                    "Tic 233087856": {"ra": 150.0, "dec": -20.0}  # Random
-                }
-                
-                coords = target_coords.get(target)
-                if not coords:
-                    continue
+            # That might be huge, let's limit in python or use a smaller criteria if possible
+            # Observations.query_criteria doesn't support 'limit' natively in all versions?
+            # We can slice the result.
+            
+            target_names = []
+            if len(obs_table) > 0:
+                # Get unique target names from the results
+                # Column might be 'target_name'
+                target_names = list(set(obs_table['target_name']))[:limit]
+            
+            logger.info(f"Found {len(obs_table)} observations, selecting {len(target_names)} targets")
+            
+            # Fallback if astroquery returns empty or fails
+            if not target_names:
+                target_names = [
+                    "Tic 25155310", "Tic 261136679", "Tic 441462736", "Tic 233087856",
+                    "Tic 251630511", "Tic 100100827", "Tic 38846515", "Tic 470710327",
+                    "Tic 307210830", "Tic 150428135", "Tic 149603524", "Tic 277539431"
+                ]
 
-                # Get available sectors
-                resp = self.session.get(sector_url, params=coords, headers=headers, timeout=20)
-                if resp.status_code != 200:
-                    logger.warning("Failed to get sectors for %s: %s", target, resp.text)
-                    continue
-                
-                results = resp.json().get("results", [])
-                if not results:
-                    continue
-                
-                # Use the first available sector
-                sector_info = results[0]
-                sector_num = sector_info.get("sector")
-                
-                # 2. Request Cutout (Astrocut)
-                cutout_url = f"{tesscut_url}/astrocut"
-                cutout_params = {
-                    "ra": coords["ra"],
-                    "dec": coords["dec"],
-                    "y": 10,  # Small cutout
-                    "x": 10,
-                    "units": "px",
-                    "sector": sector_num
-                }
-                
-                logger.info("Downloading cutout for %s (Sector %s)...", target, sector_num)
-                cutout_resp = self.session.get(cutout_url, params=cutout_params, headers=headers, timeout=60)
-                
-                if cutout_resp.status_code == 200 and cutout_resp.headers.get("Content-Type") == "application/zip":
-                    record = self._process_zip_response(cutout_resp.content, target, sector_num)
-                    if record:
-                        records.append(record)
-                else:
-                    logger.warning("Failed to download cutout: %s", cutout_resp.status_code)
+            headers = self.get_auth_header()
+            tesscut_url = self.config.get("tesscut_url", "https://mast.stsci.edu/tesscut/api/v0.1")
 
-            except Exception as e:
-                logger.error("Error processing target %s: %s", target, e)
-                continue
-                
+            for target in target_names[:limit]:
+                 try:
+                    # Resolve to coordinates using MAST resolve (or just try sector search by name)
+                    # Use provided coordinate resolver or name lookup
+                    
+                    # For simplicity in mass ingestion, we will try to get the sector for the object name directly
+                    sector_url = f"{tesscut_url}/sector"
+                    params = {"obj_id": target}
+                    
+                    resp = self.session.get(sector_url, params=params, headers=headers, timeout=20)
+                    if resp.status_code != 200:
+                         continue
+                         
+                    results = resp.json().get("results", [])
+                    if not results:
+                        continue
+                        
+                    sector_info = results[0]
+                    sector_num = sector_info.get("sector")
+                    ra = float(sector_info.get("ra", 0)) # string from JSON?
+                    dec = float(sector_info.get("dec", 0))
+                    
+                    # Request Cutout (Astrocut)
+                    cutout_url = f"{tesscut_url}/astrocut"
+                    cutout_params = {
+                        "ra": ra,
+                        "dec": dec,
+                        "y": 5, "x": 5, # Minimize size for speed
+                        "units": "px",
+                        "sector": sector_num
+                    }
+                    
+                    # Remove auth header if empty/stubbed to avoid 401s if API is public
+                    req_headers = {k:v for k,v in headers.items() if v}
+                    
+                    logger.info("Downloading cutout for %s (Sector %s)...", target, sector_num)
+                    try:
+                        cutout_resp = self.session.get(cutout_url, params=cutout_params, headers=req_headers, timeout=30)
+                        
+                        if cutout_resp.status_code == 200:
+                             record = self._process_zip_response(cutout_resp.content, str(target), sector_num)
+                             if record:
+                                 records.append(record)
+                                 logger.info(f"✅ Downloaded TESS record for {target}")
+                        else:
+                            logger.warning(f"Failed to download cutout for {target}: {cutout_resp.status_code} {cutout_resp.text[:100]}")
+                    except Exception as e:
+                        logger.warning(f"Request failed for {target}: {e}")
+                             
+                 except Exception as e:
+                     logger.warning(f"Error processing {target}: {e}")
+                     continue
+
+        except ImportError:
+             logger.error("astroquery not installed")
+        except Exception as e:
+             logger.error(f"MAST query failed: {e}")
+
         return records
 
     def _process_zip_response(self, content: bytes, target: str, sector: Any) -> dict[str, Any] | None:

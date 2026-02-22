@@ -118,7 +118,18 @@
             <label>SECURITY CODE</label>
             <input type="password" id="password">
         </div>
+        <div class="input-group" id="otp-group" style="display: none;">
+            <label>2FA UPLINK CODE (OTP)</label>
+            <input type="text" id="otp-input" placeholder="------" maxlength="6"
+                style="letter-spacing: 5px; text-align: center;">
+            <div style="font-size: 0.7rem; color: #facc15; margin-top: 5px; text-align: center;">* CODE SENT TO TERMINAL
+                CONSOLE *</div>
+        </div>
         <button id="login-btn">INITIALIZE UPLINK</button>
+        <div style="margin-top: 15px; font-size: 0.9em; color: #a0aec0;">
+            New here? <a href="signup.html" style="color: #00d9ff; text-decoration: none;">Create Profile</a> |
+            <a href="forgot_password.html" style="color: #facc15; text-decoration: none;">Forgot Password?</a>
+        </div>
         <button id="wave-btn"
             style="margin-top: 10px; background: transparent; border: 1px solid rgba(255,255,255,0.2);">👋 WAVE
             HELLO</button>
@@ -219,11 +230,12 @@
 
         // --- Action Control ---
         function fadeToAction(name, duration) {
+            if (!actions[name]) return;
             const previousAction = activeAction;
             activeAction = actions[name];
 
             if (previousAction !== activeAction) {
-                previousAction.fadeOut(duration);
+                if (previousAction) previousAction.fadeOut(duration);
                 activeAction.reset().fadeIn(duration).play();
 
                 // Return to Idle after one-shot animations
@@ -276,23 +288,103 @@
         // Typing State (Just use Idle, maybe look at screen)
         // We can blend bone rotation on top of animation in the loop
 
-        loginBtn.addEventListener('click', () => {
-            if (passwordInput.value !== 'admin') {
-                fadeToAction('No', 0.2); // Shake head
-                errorMsg.style.opacity = 1;
-            } else {
-                fadeToAction('Jump', 0.2); // Celebrate!
-                // Set Auth Token
-                localStorage.setItem('isAuthenticated', 'true');
-                localStorage.setItem('username', usernameInput.value);
+        // State for 2-step login
+        let isOtpStep = false;
 
-                // Launch animation
-                setTimeout(() => {
-                    if (particles) particles.material.opacity = 0.8;
-                    // Fly up logic in animate loop
-                    isFlying = true;
-                }, 500);
-                setTimeout(() => window.location.href = 'dashboard.html', 2000);
+        loginBtn.addEventListener('click', async () => {
+            const username = usernameInput.value;
+            const password = passwordInput.value;
+            const otpInput = document.getElementById('otp-input')
+            const otpGroup = document.getElementById('otp-group');
+
+            // --- STEP 2: VERIFY OTP ---
+            if (isOtpStep) {
+                const otp = otpInput.value;
+                if (otp.length < 6) {
+                    errorMsg.innerText = "INVALID OTP FORMAT";
+                    errorMsg.style.opacity = 1;
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/auth/verify-otp', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, otp })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        // SUCCESS
+                        localStorage.setItem('isAuthenticated', 'true');
+                        localStorage.setItem('token', data.access_token);
+                        localStorage.setItem('username', username);
+
+                        // Celebrate
+                        if (typeof fadeToAction === "function" && actions['Jump']) fadeToAction('Jump', 0.2);
+
+                        loginBtn.innerText = "ACCESS GRANTED";
+                        loginBtn.style.background = "#00ff88";
+
+                        setTimeout(() => window.location.href = 'dashboard.html', 1000);
+                    } else {
+                        errorMsg.innerText = data.detail || "OTP VERIFICATION FAILED";
+                        errorMsg.style.opacity = 1;
+                        if (typeof fadeToAction === "function" && actions['No']) fadeToAction('No', 0.2);
+                    }
+                } catch (err) {
+                    console.error("OTP Error", err);
+                    errorMsg.innerText = "CONNECTION FAILURE";
+                    errorMsg.style.opacity = 1;
+                }
+                return;
+            }
+
+            // --- STEP 1: INITIAL LOGIN ---
+            try {
+                // Prepare form data for OAuth2
+                const formData = new URLSearchParams();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                });
+
+                if (response.status === 202) {
+                    // 2FA REQUIRED
+                    const data = await response.json();
+
+                    // Switch UI to OTP Mode
+                    isOtpStep = true;
+                    document.getElementById('password').parentElement.style.display = 'none'; // Hide password
+                    otpGroup.style.display = 'block'; // Show OTP
+                    loginBtn.innerText = "VERIFY UPLINK CODE";
+                    errorMsg.style.opacity = 0;
+
+                    // Focus OTP
+                    setTimeout(() => otpInput.focus(), 100);
+
+                } else if (response.ok) {
+                    // DIRECT LOGIN (Fallback if 2FA disabled)
+                    const data = await response.json();
+                    localStorage.setItem('isAuthenticated', 'true');
+                    localStorage.setItem('token', data.access_token);
+                    localStorage.setItem('username', username);
+                    setTimeout(() => window.location.href = 'dashboard.html', 1500);
+                } else {
+                    // FAIL
+                    if (typeof fadeToAction === "function" && actions['No']) fadeToAction('No', 0.2);
+                    errorMsg.innerText = "ACCESS DENIED: INVALID CREDENTIALS";
+                    errorMsg.style.opacity = 1;
+                }
+            } catch (err) {
+                console.error("Login Network Error", err);
+                errorMsg.innerText = "SERVER UNREACHABLE";
+                errorMsg.style.opacity = 1;
             }
         });
 

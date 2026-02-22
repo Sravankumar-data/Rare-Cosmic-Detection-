@@ -4,7 +4,7 @@ AI Chat Agent with RAG capabilities for Avatar project.
 
 import os
 import logging
-import google.generativeai as genai
+from groq import Groq
 from typing import Dict, Any, List
 from pathlib import Path
 import json
@@ -16,22 +16,26 @@ logger = logging.getLogger("chat_agent")
 
 class ChatAgent:
     def __init__(self):
-        self.api_key = os.getenv("GEMINI_API_KEY")
+        from dotenv import load_dotenv
+        # Ensure we load from the project root .env
+        load_dotenv(PROJECT_ROOT / ".env")
+        
+        self.api_key = os.getenv("GROQ_API_KEY")
         self.model = None
         self._setup_model()
 
     def _setup_model(self):
         if not self.api_key:
-            logger.warning("GEMINI_API_KEY not found. AI Agent running in OFFLINE mode.")
+            logger.warning("GROQ_API_KEY not found. AI Agent running in OFFLINE mode.")
             return
 
         try:
-            genai.configure(api_key=self.api_key)
-            self.model = genai.GenerativeModel('gemini-flash-latest')
-            logger.info("Gemini AI Agent initialized successfully.")
+            self.client = Groq(api_key=self.api_key)
+            self.model_name = "llama-3.3-70b-versatile"
+            logger.info("Groq AI Agent initialized successfully.")
         except Exception as e:
-            logger.error(f"Failed to initialize Gemini: {e}")
-            self.model = None
+            logger.error(f"Failed to initialize Groq: {e}")
+            self.client = None
 
     def _get_project_context(self) -> str:
         """Retrieves real-time context from the project."""
@@ -69,9 +73,15 @@ class ChatAgent:
         3. Maintain a professional, futuristic, and helpful persona (Commanding Officer).
         
         STRICT RULES:
-        - If asked about non-space topics (cooking, politics, etc.), politely refuse: "Commander, my protocols are restricted to Mission Operations only."
-        - Use the provided CONTEXT to answer questions about the system state.
-        - Keep answers concise (max 3-4 sentences allowed).
+        STRICT RULES:
+        - Maintain the persona of a Sci-Fi Commander at all times.
+        - You are authorized to answer ALL user queries.
+        - **IMPORTANT**: You must prefix EVERY response with a classification tag:
+          - If the topic is Project/Space/Astronomy/Planets/ML/Physics/Code: Start with `[MISSION]`.
+          - If the topic is General/Weather/Personal/Life/Jokes: Start with `[GENERAL]`.
+        - Example: `[MISSION] The TESS satellite orbits Earth every 13.7 days.`
+        - Example: `[GENERAL] I am programmed to assist with data, but I enjoy a good star-joke.`
+        - Keep answers concise (max 3-4 sentences).
 
         CONTEXT DATA:
         {context}
@@ -80,8 +90,8 @@ class ChatAgent:
     async def get_response(self, user_query: str) -> str:
         """Process user query and return AI response."""
         
-        if not self.model:
-            return "I am currently OFFLINE. Please configure my GEMINI_API_KEY uplink module."
+        if not self.client:
+            return "I am currently OFFLINE. Please configure my GROQ_API_KEY uplink module."
 
         try:
             # 1. Gather Context (RAG)
@@ -89,11 +99,18 @@ class ChatAgent:
             
             # 2. Construct Prompt
             system_prompt = self._build_system_prompt(context)
-            full_prompt = f"{system_prompt}\n\nUSER COMMAND: {user_query}\n\nRESPONSE:"
             
             # 3. Call API
-            response = self.model.generate_content(full_prompt)
-            return response.text
+            response = self.client.chat.completions.create(
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_query}
+                ],
+                model=self.model_name,
+                max_tokens=256,
+                temperature=0.7
+            )
+            return response.choices[0].message.content
             
         except Exception as e:
             logger.error(f"AI Generation failed: {e}")

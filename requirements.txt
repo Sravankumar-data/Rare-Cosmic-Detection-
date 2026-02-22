@@ -14,4 +14,8 @@ dvc
 mlflow
 astroquery
 alerce
-google-generativeai
+groq
+sqlalchemy
+passlib[bcrypt]
+python-jose[cryptography]
+python-multipart

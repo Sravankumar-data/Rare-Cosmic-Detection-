@@ -100,7 +100,160 @@ export function renderPipeline(container, store) {
 }
 
 export function updatePipelineValues(store) {
-    // Pipeline values update logic (currently empty for metrics but keeping structure)
+    if (!store.pipeline) store.pipeline = { steps: [], metrics: {} };
+    const p = store.pipeline;
+
+    // 1. Simulate Metrics Fluctuation
+    p.metrics.system_load = Math.min(100, Math.max(0, (p.metrics.system_load || 40) + (Math.random() - 0.5) * 5));
+    p.metrics.training_accuracy = Math.min(0.99, Math.max(0.70, (p.metrics.training_accuracy || 0.85) + (Math.random() - 0.5) * 0.01));
+
+    // 2. Update Charts if they exist
+    const accChart = Chart.getChart("accuracyChart");
+    if (accChart) {
+        accChart.data.datasets[0].data.push(p.metrics.training_accuracy * 100);
+        accChart.data.datasets[0].data.shift();
+        accChart.update('none');
+    }
+
+    const loadChart = Chart.getChart("loadChart");
+    if (loadChart) {
+        loadChart.data.datasets[0].data.push(p.metrics.system_load);
+        loadChart.data.datasets[0].data.shift();
+        loadChart.update('none');
+    }
+
+    // 3. Animate Few-Shot Learning Module (Simulate Inference)
+    // Only update occasionally to not be too chaotic
+    if (Math.random() > 0.7) {
+        const events = [
+            "Supernova", "Gamma-Ray Burst", "Solar Flare", "Kilonova",
+            "Exoplanet Transit", "Black Hole Merger", "Unknown Anomaly"
+        ];
+        const event = events[Math.floor(Math.random() * events.length)];
+        const conf = (Math.random() * 20 + 80).toFixed(1);
+
+        const predResult = document.querySelector('.prediction-result');
+        if (predResult) {
+            predResult.innerText = `${event}: ${conf}%`;
+            // Trigger a quick flash/glow effect if possible via class
+            predResult.style.boxShadow = `0 0 15px ${conf > 90 ? '#00ff88' : '#00dbde'}`;
+            setTimeout(() => { predResult.style.boxShadow = 'none'; }, 200);
+        }
+
+        // Pulse the brain
+        const brain = document.querySelector('.brain-glow');
+        if (brain) {
+            brain.style.filter = `drop-shadow(0 0 ${Math.random() * 10 + 5}px #8b5cf6)`;
+        }
+
+        // Randomly highlight a support image
+        const imgs = document.querySelectorAll('.fsl-img:not(.large)');
+        if (imgs.length > 0) {
+            imgs.forEach(img => img.style.borderColor = 'rgba(59, 130, 246, 0.4)'); // reset
+            const randImg = imgs[Math.floor(Math.random() * imgs.length)];
+            randImg.style.borderColor = '#00ff88';
+        }
+    }
+
+    // 4. Simulate Pipeline Progress Cycle
+    if (!p.steps || p.steps.length === 0) {
+        p.steps = [
+            { name: "Data Ingestion", status: "pending", progress: 0 },
+            { name: "Preprocessing", status: "pending", progress: 0 },
+            { name: "Model Training", status: "pending", progress: 0 },
+            { name: "Evaluation", status: "pending", progress: 0 },
+            { name: "Deployment", status: "pending", progress: 0 }
+        ];
+    }
+
+    let activeIndex = p.steps.findIndex(s => s.status === 'running');
+
+    // Auto-start if nothing is running and not all done (or just loop forever)
+    if (activeIndex === -1) {
+        // Reset if all completed
+        if (p.steps.every(s => s.status === 'completed')) {
+            if (Math.random() > 0.95) { // Small pause before restart
+                p.steps.forEach(s => { s.status = 'pending'; s.progress = 0; });
+                p.steps[0].status = 'running';
+            }
+        } else {
+            // Find first pending
+            const firstPending = p.steps.findIndex(s => s.status === 'pending');
+            if (firstPending !== -1) p.steps[firstPending].status = 'running';
+        }
+        // Refind active
+        activeIndex = p.steps.findIndex(s => s.status === 'running');
+    }
+
+    if (activeIndex !== -1) {
+        const step = p.steps[activeIndex];
+        step.progress += 2 + Math.random() * 5; // Steady progress
+
+        if (step.progress >= 100) {
+            step.status = 'completed';
+            step.progress = 100;
+            // Start next immediately
+            if (activeIndex + 1 < p.steps.length) {
+                p.steps[activeIndex + 1].status = 'running';
+            }
+        }
+
+        // Fake training metadata
+        if (step.name === "Model Training") {
+            step.epoch = Math.floor(step.progress / 10) + 1;
+            step.loss = (0.5 / step.epoch).toFixed(4);
+        }
+    }
+
+    updatePipelineDOM(p.steps);
+}
+
+function updatePipelineDOM(steps) {
+    const container = document.querySelector('.pipeline-nodes');
+    if (!container) return;
+
+    // We assume the nodes match the order
+    const nodes = container.querySelectorAll('.tech-box-wrapper');
+    steps.forEach((step, i) => {
+        if (nodes[i]) {
+            const node = nodes[i];
+            const isRunning = step.status === 'running';
+            const isDone = step.status === 'completed';
+
+            // Update classes
+            node.classList.remove('type-running', 'type-done', 'type-pending');
+            node.classList.add(isRunning ? 'type-running' : (isDone ? 'type-done' : 'type-pending'));
+
+            // Update content logic slightly differently to avoid full reflow? 
+            // innerHTML update is easiest for now given the template complexity.
+            // But to preserve animations, we might want to be careful.
+            // Actually, just re-rendering the status part is enough.
+
+            const contentDiv = node.querySelector('.tech-content');
+            let statusHtml = '';
+            if (isRunning) {
+                statusHtml = `
+                    <div class="check-badge" style="visibility:hidden">✓</div>
+                    <div class="node-title">${step.name}</div>
+                    <div class="node-status text-running">(Running)</div>
+                    <div class="node-progress-bar"><div class="node-fill" style="width: ${step.progress}%"></div></div>
+                    <div class="node-meta">${step.name === 'Model Training' ? `Loss: ${step.loss}` : 'Processing...'}</div>
+                `;
+            } else if (isDone) {
+                statusHtml = `
+                    <div class="check-badge">✓</div>
+                    <div class="node-title">${step.name}</div>
+                    <div class="node-status text-success">(Done)</div>
+                `;
+            } else {
+                statusHtml = `
+                    <div class="node-title">${step.name}</div>
+                    <div class="node-status text-muted">(Waiting)</div>
+                `;
+            }
+            contentDiv.innerHTML = statusHtml;
+        }
+    });
 }
 
 function renderPipelineNode(step, index, total) {
