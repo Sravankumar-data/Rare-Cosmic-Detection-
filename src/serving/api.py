@@ -56,6 +56,12 @@ embedding = None
 chat_agent = None
 
 
+@app.get("/health")
+async def health_check():
+    """Lightweight health check for Render/UptimeRobot."""
+    return {"status": "active", "uplink": "stable", "commander": "online"}
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Load model on startup."""
