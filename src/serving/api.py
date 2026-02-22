@@ -60,10 +60,7 @@ embedding = None
 chat_agent = None
 
 
-@app.get("/health")
-async def health_check():
-    """Lightweight health check for Render/UptimeRobot."""
-    return {"status": "active", "uplink": "stable", "commander": "online"}
+
 
 
 @asynccontextmanager
@@ -110,6 +107,11 @@ async def lifespan(app: FastAPI):
 
 # Initialize FastAPI app
 app = FastAPI(title="Astronomy Few-Shot API", lifespan=lifespan)
+
+@app.get("/health")
+async def health_check():
+    """Lightweight health check for Render/UptimeRobot."""
+    return {"status": "active", "uplink": "stable", "commander": "online"}
 
 # Add CORS middleware to allow requests from the dashboard
 app.add_middleware(
