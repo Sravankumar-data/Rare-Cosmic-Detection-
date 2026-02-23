@@ -108,40 +108,10 @@ async def lifespan(app: FastAPI):
 # Initialize FastAPI app
 app = FastAPI(title="Astronomy Few-Shot API", lifespan=lifespan)
 
-logger.info(f"DEBUG: PROJECT_ROOT = {PROJECT_ROOT}")
-logger.info(f"DEBUG: solar_sys path = {PROJECT_ROOT / 'solar_sys'}")
-logger.info(f"DEBUG: src path = {PROJECT_ROOT / 'src'}")
-
 @app.get("/health")
 async def health_check():
     """Lightweight health check for Render/UptimeRobot."""
     return {"status": "active", "uplink": "stable", "commander": "online"}
-
-@app.get("/debug/files")
-async def debug_files():
-    """List files in PROJECT_ROOT for deployment debugging."""
-    files = []
-    for item in PROJECT_ROOT.iterdir():
-        files.append(f"{item.name} ({'dir' if item.is_dir() else 'file'})")
-    
-    solar_sys_files = []
-    solar_sys_path = PROJECT_ROOT / "solar_sys"
-    if solar_sys_path.exists():
-        for item in solar_sys_path.iterdir():
-            solar_sys_files.append(f"{item.name} ({'dir' if item.is_dir() else 'file'})")
-            
-    commit_hash = "unknown"
-    try:
-        commit_hash = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
-    except:
-        pass
-
-    return {
-        "PROJECT_ROOT": str(PROJECT_ROOT),
-        "commit": commit_hash,
-        "files": files,
-        "solar_sys_files": solar_sys_files
-    }
 
 # Add CORS middleware to allow requests from the dashboard
 app.add_middleware(
