@@ -1,5 +1,5 @@
 
-import { store } from './app.js';
+import { store } from './app.js?v=70';
 
 console.log("DataStreams Module Loaded");
 
