@@ -679,3 +679,30 @@ function renderNewsWidget(newsItems) {
     });
 }
 
+function updateProfileModal(user) {
+    if (!user) return;
+
+    const nameEl = document.getElementById('modal-username');
+    const rankEl = document.getElementById('modal-rank');
+    const clearanceEl = document.getElementById('modal-clearance');
+    const joinedEl = document.getElementById('modal-joined');
+    const activityList = document.getElementById('modal-activity-list');
+
+    if (nameEl) nameEl.innerText = (user.name || "UNIDENTIFIED").toUpperCase();
+    if (rankEl) rankEl.innerText = user.rank || "CADET";
+    if (clearanceEl) clearanceEl.innerText = user.clearance || "LEVEL 1";
+    if (joinedEl) {
+        const date = new Date(user.created_at || Date.now());
+        joinedEl.innerText = date.toLocaleDateString();
+    }
+
+    if (activityList && user.recent_activity) {
+        activityList.innerHTML = '';
+        user.recent_activity.forEach(act => {
+            const item = document.createElement('div');
+            item.className = 'act-item';
+            item.innerText = act;
+            activityList.appendChild(item);
+        });
+    }
+}
