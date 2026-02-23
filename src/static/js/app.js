@@ -198,27 +198,40 @@ export const store = {
             updateSystemMetrics();
 
             if (pipeRes.status === 'fulfilled' && pipeRes.value.ok) this.pipeline = await pipeRes.value.json();
+            // 5. Update User Data & Profile Modal
             if (userRes.status === 'fulfilled') {
-                if (userRes.value.ok) {
-                    this.user = await userRes.value.json();
-                    const profileEl = document.getElementById('user-profile-name');
-                    if (profileEl && this.user.name) {
-                        profileEl.innerText = this.user.name.toUpperCase();
+                try {
+                    if (userRes.value.ok) {
+                        this.user = await userRes.value.json();
+                        const profileEl = document.getElementById('user-profile-name');
+                        if (profileEl && this.user.name) {
+                            profileEl.innerText = this.user.name.toUpperCase();
+                        }
+                        if (typeof updateProfileModal === 'function') {
+                            updateProfileModal(this.user);
+                        }
+                    } else if (userRes.value.status === 401) {
+                        console.warn('Session expired. Redirecting to login.');
+                        localStorage.removeItem('isAuthenticated');
+                        localStorage.removeItem('token');
+                        window.location.href = 'login.html';
+                        return;
                     }
-                    updateProfileModal(this.user);
-                } else if (userRes.value.status === 401) {
-                    // Session expired — redirect to login
-                    console.warn('Session expired. Redirecting to login.');
-                    localStorage.removeItem('isAuthenticated');
-                    localStorage.removeItem('token');
-                    window.location.href = 'login.html';
-                    return; // Stop further processing
+                } catch (userErr) {
+                    console.error("Error updating user UI:", userErr);
                 }
             }
 
+            // 6. Update News Feed
             if (newsRes.status === 'fulfilled' && newsRes.value.ok) {
-                const newsItems = await newsRes.value.json();
-                renderNewsWidget(newsItems);
+                try {
+                    const newsItems = await newsRes.value.json();
+                    if (typeof renderNewsWidget === 'function') {
+                        renderNewsWidget(newsItems);
+                    }
+                } catch (newsErr) {
+                    console.error("Error updating news feed:", newsErr);
+                }
             }
 
             console.log('State updated individually via allSettled');
