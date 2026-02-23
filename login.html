@@ -12,9 +12,32 @@
             overflow: hidden;
             background-color: #0a0e1a;
             font-family: 'Inter', sans-serif;
-            /* Remove flex centering to allow absolute positioning */
             display: block;
             height: 100vh;
+        }
+
+        /* Video Background */
+        #video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 0;
+            opacity: 0.5;
+            filter: brightness(0.4);
+        }
+
+        /* Dark overlay for readability */
+        #video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, transparent 30%, rgba(10, 14, 26, 0.85) 100%);
+            z-index: 0;
         }
 
         #canvas-container {
@@ -106,6 +129,12 @@
 </head>
 
 <body>
+
+    <!-- Video Background -->
+    <video id="video-bg" autoplay muted loop playsinline>
+        <source src="login.mp4" type="video/mp4">
+    </video>
+    <div id="video-overlay"></div>
 
     <div id="canvas-container"></div>
 
