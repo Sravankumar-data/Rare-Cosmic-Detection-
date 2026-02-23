@@ -1,45 +1,57 @@
 #!/bin/bash
 
-# run_local.sh - Run the project locally without Docker
+# run_local.sh - Premium Local Launcher for Cosmic Oracle
 
-echo "🚀 Starting Local Dev Environment..."
+# --- Aesthetics ---
+BLUE='\033[0;34m'
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+BOLD='\033[1m'
+NC='\033[0m'
 
-# 1. Check for Python
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Python3 is not installed."
-    exit 1
-fi
+echo -e "${BLUE}${BOLD}>>> INITIALIZING LOCAL ENVIRONMENT...${NC}"
 
-# 2. Setup Virtual Environment
+# 1. Setup Virtual Environment
 if [ ! -d "venv" ]; then
-    echo "📦 Creating virtual environment..."
-    python3 -m venv venv
+    echo -e "${YELLOW}[INFO] Creating virtual environment...${NC}"
+    python3 -m venv venv || { echo -e "${RED}[ERROR] Failed to create venv${NC}"; exit 1; }
 fi
 
-# 3. Activate Virtual Environment
-source venv/bin/activate
+# 2. Activate Virtual Environment
+echo -e "${BLUE}[INFO] Activating environment...${NC}"
+source venv/bin/activate || { echo -e "${RED}[ERROR] Failed to activate venv${NC}"; exit 1; }
 
-# 4. Install Dependencies
-echo "⬇️  Installing dependencies..."
-pip install -r requirements.txt
+# 3. Install/Update Dependencies
+echo -e "${BLUE}[INFO] Checking dependencies... (this may take a moment)${NC}"
+python3 -m pip install --upgrade pip &> /dev/null
+python3 -m pip install -r requirements.txt | grep -v 'already satisfied'
 
-# 5. Start API
-echo "✅ Starting API Server..."
+# 4. Port Conflict Management
 API_PORT=${API_PORT:-8000}
-
-# 4.5 Check for Port Conflicts & Auto-Fix
-echo "🔍 Checking port $API_PORT..."
 PID=$(lsof -ti :$API_PORT)
 if [ ! -z "$PID" ]; then
-    echo "⚠️  Port $API_PORT is in use by PID $PID. Killing it..."
-    kill -9 $PID
-    sleep 1
-    echo "✅ Port cleared."
+    echo -e "${YELLOW}[WARN] Port $API_PORT is occupied by PID $PID.${NC}"
+    read -p "Kill process $PID and continue? (y/n): " kill_confirm
+    if [[ $kill_confirm == "y"* ]]; then
+        kill -9 $PID
+        echo -e "${GREEN}[OK] Port cleared.${NC}"
+        sleep 1
+    else
+        echo -e "${RED}[ERROR] Cannot start server on occupied port.${NC}"
+        exit 1
+    fi
 fi
 
-echo "👉 API Docs: http://localhost:$API_PORT/docs"
-echo "👉 Access App: http://localhost:$API_PORT/login.html"
+echo -e "\n${GREEN}${BOLD}✅ LOCAL SERVER READY${NC}"
+echo -e "👉 Access App: ${BOLD}http://localhost:$API_PORT/login.html${NC}"
+echo -e "👉 API Docs:   http://localhost:$API_PORT/docs\n"
 
-# Run with uvicorn directly
-# We use proper python module syntax to avoid path issues
+# Auto-open browser on macOS
+if [[ "$OSTYPE" == "darwin"* ]]; then
+    (sleep 2 && open "http://localhost:$API_PORT/login.html") &
+fi
+
+# 5. Start API
+# We use python3 -m uvicorn for path reliability
 python3 -m uvicorn src.serving.api:app --host 0.0.0.0 --port $API_PORT --reload
