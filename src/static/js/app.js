@@ -272,6 +272,19 @@ new GlobeView('globe-container');
     updateSolarFeed();
 })();
 
+async function updateSolarFeed() {
+    try {
+        const res = await fetch('/api/nasa/sdo');
+        if (res.ok) {
+            const data = await res.json();
+            // Update UI if needed (e.g., if there's a specific solar feed container)
+            console.log("Solar Feed data loaded:", data);
+        }
+    } catch (e) {
+        console.error("Solar Feed Error:", e);
+    }
+}
+
 
 // --- Live Earth Widget Logic ---
 let earthSources = [];

@@ -446,10 +446,10 @@ export class GlobeView {
         // Texture Loader
         const loader = new THREE.TextureLoader();
         this.textures = {
-            map: loader.load('solar_sys/res/earth/diffuse.jpg'),
-            bump: loader.load('solar_sys/res/earth/bump.jpg'),
-            spec: loader.load('solar_sys/res/earth/spec.jpg'),
-            clouds: loader.load('solar_sys/res/earth/clouds.png')
+            map: loader.load('/solar_sys/res/earth/diffuse.jpg'),
+            bump: loader.load('/solar_sys/res/earth/bump.jpg'),
+            spec: loader.load('/solar_sys/res/earth/spec.jpg'),
+            clouds: loader.load('/solar_sys/res/earth/clouds.png')
         };
 
         // Create Globe

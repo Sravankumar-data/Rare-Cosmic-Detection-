@@ -259,7 +259,7 @@ export class ChatWidget {
         this.scene.add(dirLight);
 
         const loader = new THREE.GLTFLoader();
-        loader.load('solar_sys/res/RobotExpressive.glb', (gltf) => {
+        loader.load('/solar_sys/res/RobotExpressive.glb', (gltf) => {
             this.robot = gltf.scene;
             this.scene.add(this.robot);
 
