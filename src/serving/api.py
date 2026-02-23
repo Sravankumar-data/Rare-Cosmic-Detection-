@@ -1272,5 +1272,14 @@ async def read_datastreams():
     return FileResponse(datastreams_path)
 
 
+@app.get("/settings.html")
+async def read_settings():
+    """Serve the settings page."""
+    settings_path = PROJECT_ROOT / "settings.html"
+    if not settings_path.exists():
+        raise HTTPException(status_code=404, detail="Settings page not found")
+    return FileResponse(settings_path)
+
+
 # Serve Root Static Files (Must be last to not override API)
 app.mount("/", StaticFiles(directory=PROJECT_ROOT, html=True), name="root")

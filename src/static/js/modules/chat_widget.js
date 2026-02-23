@@ -17,8 +17,26 @@ export class ChatWidget {
         this.createStyles();
         this.createDOM();
         this.initThreeJS();
+        this.createHelpHint();
         this.bindEvents();
         console.log("ChatWidget: Init complete.");
+    }
+
+    createHelpHint() {
+        const orb = document.getElementById('avatar-orb');
+        if (!orb) return;
+
+        this.hint = document.createElement('div');
+        this.hint.className = 'avatar-help-hint';
+        this.hint.innerText = 'CLICK HERE FOR HELP';
+        orb.appendChild(this.hint);
+
+        // Show hint with a delay to feel "discovered"
+        setTimeout(() => {
+            if (!this.isOpen && this.hint) {
+                this.hint.style.opacity = '0.8';
+            }
+        }, 2000);
     }
 
     createStyles() {
@@ -313,6 +331,13 @@ export class ChatWidget {
     toggleChat() {
         this.isOpen = !this.isOpen;
         this.chatWindow.style.display = this.isOpen ? 'flex' : 'none';
+
+        // Hide help hint when open
+        if (this.hint) {
+            this.hint.style.display = this.isOpen ? 'none' : 'block';
+            if (!this.isOpen) this.hint.style.opacity = '0.8';
+        }
+
         if (this.isOpen) this.input.focus();
     }
 
