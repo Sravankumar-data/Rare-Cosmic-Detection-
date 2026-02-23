@@ -130,8 +130,15 @@ async def debug_files():
         for item in solar_sys_path.iterdir():
             solar_sys_files.append(f"{item.name} ({'dir' if item.is_dir() else 'file'})")
             
+    commit_hash = "unknown"
+    try:
+        commit_hash = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+    except:
+        pass
+
     return {
         "PROJECT_ROOT": str(PROJECT_ROOT),
+        "commit": commit_hash,
         "files": files,
         "solar_sys_files": solar_sys_files
     }
