@@ -1046,8 +1046,8 @@ body {
 /* Avatar Help Hint */
 .avatar-help-hint {
     position: absolute;
-    top: 60px;
-    /* Lower position, right of bot shoulder */
+    top: 20px;
+    /* Above bot shoulder level */
     left: 170px;
     /* Clearly to the right */
     background: rgba(0, 243, 255, 0.08);
@@ -1072,7 +1072,7 @@ body {
 
 #avatar-orb:hover .avatar-help-hint {
     opacity: 1;
-    transform: translateX(-50%) translateY(-5px);
+    transform: translateY(-3px);
 }
 
 @keyframes hintPulse {
