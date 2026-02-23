@@ -17,26 +17,31 @@ export class ChatWidget {
         this.createStyles();
         this.createDOM();
         this.initThreeJS();
-        this.createHelpHint();
         this.bindEvents();
         console.log("ChatWidget: Init complete.");
     }
 
-    createHelpHint() {
-        const orb = document.getElementById('avatar-orb');
-        if (!orb) return;
+    startAutoWave(clips) {
+        const waveClip = THREE.AnimationClip.findByName(clips, 'Wave');
+        if (!waveClip || !this.mixer) return;
 
-        this.hint = document.createElement('div');
-        this.hint.className = 'avatar-help-hint';
-        this.hint.innerText = 'HELLO! HOW MAY I HELP YOU?';
-        orb.appendChild(this.hint);
+        this.waveAction = this.mixer.clipAction(waveClip);
+        this.waveAction.loop = THREE.LoopOnce;
+        this.waveAction.clampWhenFinished = false;
 
-        // Show hint with a delay to feel "discovered"
-        setTimeout(() => {
-            if (!this.isOpen && this.hint) {
-                this.hint.style.opacity = '0.8';
-            }
-        }, 2000);
+        // Wave once immediately after load
+        setTimeout(() => this.playWave(), 2000);
+
+        // Then wave every 10 seconds
+        setInterval(() => {
+            if (!this.isOpen) this.playWave();
+        }, 10000);
+    }
+
+    playWave() {
+        if (!this.waveAction) return;
+        this.waveAction.reset();
+        this.waveAction.play();
     }
 
     createStyles() {
@@ -286,13 +291,16 @@ export class ChatWidget {
             this.robot.scale.set(0.6, 0.6, 0.6);
 
             this.mixer = new THREE.AnimationMixer(this.robot);
-            const clips = gltf.animations;
+            this.clips = gltf.animations;
 
-            const clip = THREE.AnimationClip.findByName(clips, 'Idle') || clips[0];
+            const clip = THREE.AnimationClip.findByName(this.clips, 'Idle') || this.clips[0];
             if (clip) {
                 const action = this.mixer.clipAction(clip);
                 action.play();
             }
+
+            // Start auto-wave cycle
+            this.startAutoWave(this.clips);
 
             this.animate();
 
@@ -331,12 +339,6 @@ export class ChatWidget {
     toggleChat() {
         this.isOpen = !this.isOpen;
         this.chatWindow.style.display = this.isOpen ? 'flex' : 'none';
-
-        // Hide help hint when open
-        if (this.hint) {
-            this.hint.style.display = this.isOpen ? 'none' : 'block';
-            if (!this.isOpen) this.hint.style.opacity = '0.8';
-        }
 
         if (this.isOpen) this.input.focus();
     }
