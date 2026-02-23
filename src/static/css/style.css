@@ -1046,23 +1046,29 @@ body {
 /* Avatar Help Hint */
 .avatar-help-hint {
     position: absolute;
-    top: -30px;
+    top: -40px;
+    /* Moved up slightly for more space */
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(0, 243, 255, 0.1);
+    background: rgba(0, 243, 255, 0.15);
+    /* Slightly more opaque */
     border: 1px solid var(--primary-cyan);
     color: var(--primary-cyan);
-    padding: 4px 12px;
+    padding: 6px 14px;
     border-radius: 20px;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
+    /* Slightly smaller for longer text */
     font-family: var(--font-mono);
     white-space: nowrap;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.3s ease, transform 0.3s ease;
     animation: hintPulse 2s infinite ease-in-out;
-    box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
     z-index: 10000;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 #avatar-orb:hover .avatar-help-hint {

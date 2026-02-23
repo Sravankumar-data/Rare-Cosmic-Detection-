@@ -28,7 +28,7 @@ export class ChatWidget {
 
         this.hint = document.createElement('div');
         this.hint.className = 'avatar-help-hint';
-        this.hint.innerText = 'CLICK HERE FOR HELP';
+        this.hint.innerText = 'HELLO! HOW MAY I HELP YOU?';
         orb.appendChild(this.hint);
 
         // Show hint with a delay to feel "discovered"

@@ -119,22 +119,37 @@
     <div id="canvas-container"></div>
 
     <div class="login-container">
-        <h2>NEW COMMANDER</h2>
-        <div class="input-group">
-            <label>USERNAME</label>
-            <input type="text" id="username" autocomplete="off">
+        <div id="registration-section">
+            <h2>NEW COMMANDER</h2>
+            <div class="input-group">
+                <label>USERNAME</label>
+                <input type="text" id="username" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>EMAIL</label>
+                <input type="email" id="email" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>PASSWORD</label>
+                <input type="password" id="password">
+            </div>
+            <button id="signup-btn">CREATE PROFILE</button>
+            <span class="link-text">Already have access? <a href="login.html">Login</a></span>
         </div>
-        <div class="input-group">
-            <label>EMAIL</label>
-            <input type="email" id="email" autocomplete="off">
+
+        <div id="otp-section" style="display: none;">
+            <h2>VERIFY UPLINK</h2>
+            <p style="color: #a0aec0; font-size: 0.8em; margin-bottom: 20px;">ENTER THE 6-DIGIT CODE SENT TO YOUR EMAIL
+            </p>
+            <div class="input-group">
+                <label>ACCESS CODE</label>
+                <input type="text" id="otp-code" maxlength="6"
+                    style="text-align: center; letter-spacing: 5px; font-size: 1.2em;">
+            </div>
+            <button id="verify-btn">VERIFY & INITIALIZE</button>
         </div>
-        <div class="input-group">
-            <label>PASSWORD</label>
-            <input type="password" id="password">
-        </div>
-        <button id="signup-btn">CREATE PROFILE</button>
+
         <div class="error-msg" id="error-msg">REGISTRATION FAILED</div>
-        <span class="link-text">Already have access? <a href="login.html">Login</a></span>
     </div>
 
     <!-- Three.js (Reusing simple starfield for signup to keep it light) -->
@@ -188,7 +203,11 @@
         const emailInput = document.getElementById('email');
         const passwordInput = document.getElementById('password');
         const signupBtn = document.getElementById('signup-btn');
+        const otpCodeInput = document.getElementById('otp-code');
+        const verifyBtn = document.getElementById('verify-btn');
         const errorMsg = document.getElementById('error-msg');
+        const registrationSection = document.getElementById('registration-section');
+        const otpSection = document.getElementById('otp-section');
 
         signupBtn.addEventListener('click', async () => {
             const username = usernameInput.value;
@@ -202,32 +221,71 @@
             }
 
             try {
-                // Use relative URL to work on any host
                 const response = await fetch('/auth/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, email, password })
                 });
 
-                if (response.ok) {
-                    // Success
+                const data = await response.json();
+
+                if (response.status === 202) {
+                    // Success - Show OTP Section
+                    registrationSection.style.display = 'none';
+                    otpSection.style.display = 'block';
+                    errorMsg.style.opacity = 0;
+                } else if (response.ok) {
+                    // Success (legacy compat)
                     signupBtn.innerText = "PROFILE CREATED";
-                    signupBtn.style.background = "#00ff88"; // Green
+                    signupBtn.style.background = "#00ff88";
                     setTimeout(() => window.location.href = 'login.html', 1500);
                 } else {
-                    let errorMessage = "REGISTRATION FAILED";
-                    try {
-                        const data = await response.json();
-                        errorMessage = data.detail || errorMessage;
-                    } catch (e) {
-                        errorMessage = `Error ${response.status}: Server issue`;
-                    }
-                    errorMsg.innerText = errorMessage;
+                    errorMsg.innerText = data.detail || "REGISTRATION FAILED";
                     errorMsg.style.opacity = 1;
                 }
             } catch (err) {
                 console.error(err);
                 errorMsg.innerText = "SERVER CONNECTION ERROR";
+                errorMsg.style.opacity = 1;
+            }
+        });
+
+        verifyBtn.addEventListener('click', async () => {
+            const username = usernameInput.value;
+            const otp = otpCodeInput.value;
+
+            if (!otp) {
+                errorMsg.innerText = "ENTER ACCESS CODE";
+                errorMsg.style.opacity = 1;
+                return;
+            }
+
+            try {
+                const response = await fetch('/auth/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, otp })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    verifyBtn.innerText = "IDENTITY VERIFIED";
+                    verifyBtn.style.background = "#00ff88";
+
+                    // Auto-login after verification
+                    localStorage.setItem('isAuthenticated', 'true');
+                    localStorage.setItem('token', data.access_token);
+                    localStorage.setItem('username', username);
+
+                    setTimeout(() => window.location.href = 'dashboard.html', 1500);
+                } else {
+                    errorMsg.innerText = data.detail || "VERIFICATION FAILED";
+                    errorMsg.style.opacity = 1;
+                }
+            } catch (err) {
+                console.error(err);
+                errorMsg.innerText = "VERIFICATION ERROR";
                 errorMsg.style.opacity = 1;
             }
         });

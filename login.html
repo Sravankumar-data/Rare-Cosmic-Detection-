@@ -441,7 +441,16 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        animate();
+        // AUTO-WAVE: Auto-click the wave button once after page loads
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const waveBtn = document.getElementById('wave-btn');
+                if (waveBtn) {
+                    console.log("Auto-Waving...");
+                    waveBtn.click();
+                }
+            }, 2000);
+        });
     </script>
 </body>
 

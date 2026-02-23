@@ -241,8 +241,8 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = De
     return user
 
 # API Routes
-@app.post("/auth/register", response_model=UserResponse)
-def register(user: UserCreate, db: Session = Depends(get_db)):
+@app.post("/auth/register")
+async def register(user: UserCreate, db: Session = Depends(get_db)):
     db_user = db.query(User).filter(User.username == user.username).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Username already registered")
@@ -252,11 +252,36 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Email already registered")
         
     hashed_password = get_password_hash(user.password)
-    new_user = User(username=user.username, email=user.email, hashed_password=hashed_password)
+    # New users start as unverified
+    new_user = User(username=user.username, email=user.email, hashed_password=hashed_password, is_verified=False)
+    
+    # Generate registration OTP
+    otp = ''.join(random.choices(string.digits, k=6))
+    new_user.otp_code = otp
+    new_user.otp_expiry = datetime.utcnow() + timedelta(minutes=10)
+    
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
-    return new_user
+
+    # Send OTP
+    email_sent = await send_otp_email(new_user.email, otp)
+    
+    # Console log as backup
+    print(f"\n\n{'='*40}")
+    print(f" NEW COMMANDER REGISTRATION")
+    print(f" COMMANDER: {new_user.username}")
+    print(f" VERIFICATION CODE: {otp}")
+    print(f"{'='*40}\n\n")
+
+    return JSONResponse(
+        status_code=202,
+        content={
+            "status": "verification_required",
+            "detail": "Commander profile created. Verification code sent to uplink.",
+            "username": new_user.username
+        }
+    )
 
 # Helper: Send Email via Brevo (formerly Sendinblue)
 async def send_otp_email(to_email: str, otp_code: str):
@@ -308,22 +333,18 @@ def verify_otp(request: VerifyOTPRequest, db: Session = Depends(get_db)):
         print("DEBUG: User not found")
         raise HTTPException(status_code=400, detail="User not found")
     
-    print(f"DEBUG: DB Stored OTP: {user.otp_code}, Expiry: {user.otp_expiry}")
-    
     # Check OTP
     if not user.otp_code or not user.otp_expiry:
-        print("DEBUG: No pending OTP")
         raise HTTPException(status_code=400, detail="No OTP pending")
     
     if user.otp_code != request.otp:
-        print(f"DEBUG: OTP Mismatch! Input: {request.otp} != Stored: {user.otp_code}")
         raise HTTPException(status_code=400, detail="Invalid OTP")
         
     if user.otp_expiry < datetime.utcnow():
-        print("DEBUG: OTP Expired")
         raise HTTPException(status_code=400, detail="OTP Expired")
         
-    # Success - Clear OTP and issue token
+    # Success - Verify account and clear OTP
+    user.is_verified = True
     user.otp_code = None
     user.otp_expiry = None
     db.commit()
@@ -344,7 +365,31 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # Generate 6-digit OTP
+    # Security: If account exists but is NOT verified, force verification first
+    if not user.is_verified:
+        # Re-send registration OTP
+        otp = ''.join(random.choices(string.digits, k=6))
+        user.otp_code = otp
+        user.otp_expiry = datetime.utcnow() + timedelta(minutes=10)
+        db.commit()
+        
+        await send_otp_email(user.email, otp)
+        
+        print(f"\n\n{'='*40}")
+        print(f" UNVERIFIED ACCOUNT ACCESS BLOCKED")
+        print(f" NEW VERIFICATION CODE SENT: {otp}")
+        print(f"{'='*40}\n\n")
+
+        return JSONResponse(
+            status_code=202,
+            content={
+                "status": "verification_required",
+                "detail": "Commander ID exists but uplink is not verified. New code sent.",
+                "username": user.username
+            }
+        )
+
+    # Standard Login OTP (for verified accounts)
     otp = ''.join(random.choices(string.digits, k=6))
     user.otp_code = otp
     user.otp_expiry = datetime.utcnow() + timedelta(minutes=5)

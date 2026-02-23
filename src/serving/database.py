@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, Integer, String, DateTime
+from sqlalchemy import create_engine, Column, Integer, String, DateTime, Boolean
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
@@ -23,6 +23,7 @@ class User(Base):
     hashed_password = Column(String)
     role = Column(String, default="Standard User")
     created_at = Column(DateTime, default=datetime.utcnow)
+    is_verified = Column(Boolean, default=False)
     otp_code = Column(String, nullable=True)
     otp_expiry = Column(DateTime, nullable=True)
 
