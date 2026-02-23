@@ -3,8 +3,12 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
 
+import os
+
 # Database Configuration
-SQLALCHEMY_DATABASE_URL = "sqlite:///./sql_app.db"
+# Use persistent disk path on Render if available, otherwise fallback to local
+DB_PATH = os.getenv("DATABASE_PATH", "./sql_app.db")
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}

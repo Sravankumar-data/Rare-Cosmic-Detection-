@@ -10,8 +10,9 @@ services:
         sync: false
       - key: BREVO_API_KEY
         sync: false
-    # Optional: If you need persistence for a local SQLite db
-    # disk:
-    #   name: data
-    #   mountPath: /app/data
-    #   sizeGB: 1
+      - key: DATABASE_PATH
+        value: /app/data/sql_app.db
+    disk:
+      name: data
+      mountPath: /app/data
+      sizeGB: 1

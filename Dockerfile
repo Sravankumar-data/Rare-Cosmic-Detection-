@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the requirements file into the container at /app
+# Create data directory for persistent storage
+RUN mkdir -p /app/data
+
 # Copy everything into the container
 COPY . .
 
