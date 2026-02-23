@@ -206,6 +206,13 @@ export const store = {
                         profileEl.innerText = this.user.name.toUpperCase();
                     }
                     updateProfileModal(this.user);
+                } else if (userRes.value.status === 401) {
+                    // Session expired — redirect to login
+                    console.warn('Session expired. Redirecting to login.');
+                    localStorage.removeItem('isAuthenticated');
+                    localStorage.removeItem('token');
+                    window.location.href = 'login.html';
+                    return; // Stop further processing
                 }
             }
 
@@ -352,10 +359,10 @@ function updateEarthDisplay() {
 // Initial Fetch
 setTimeout(fetchEarthLive, 1000);
 
-// Poll for updates every 30 seconds
+// Poll for updates every 15 seconds
 setInterval(async () => {
     await store.fetchAll();
-}, 2000);
+}, 15000);
 
 let solarChartInstance = null;
 
