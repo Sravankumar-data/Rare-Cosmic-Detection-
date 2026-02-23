@@ -27,6 +27,23 @@ echo -e "${BLUE}[INFO] Checking dependencies... (this may take a moment)${NC}"
 python3 -m pip install --upgrade pip &> /dev/null
 python3 -m pip install -r requirements.txt | grep -v 'already satisfied'
 
+# 3.5 Validate Environment
+echo -e "${BLUE}[INFO] Validating environment...${NC}"
+if ! python3 -c "import uvicorn" &> /dev/null; then
+    echo -e "${RED}[ERROR] Virtual environment appears corrupted (Uvicorn import failed).${NC}"
+    read -p "Would you like to WIPEOUT the venv and start fresh? (y/n): " wipe_confirm
+    if [[ $wipe_confirm == "y"* ]]; then
+        echo -e "${YELLOW}[INFO] Nuking venv...${NC}"
+        deactivate &> /dev/null
+        rm -rf venv
+        echo -e "${GREEN}[OK] Venv deleted. Please run ./start.sh again to recreate it.${NC}"
+        exit 0
+    else
+        echo -e "${RED}[ERROR] Cannot continue with a broken environment.${NC}"
+        exit 1
+    fi
+fi
+
 # 4. Port Conflict Management
 API_PORT=${API_PORT:-8000}
 PID=$(lsof -ti :$API_PORT)
