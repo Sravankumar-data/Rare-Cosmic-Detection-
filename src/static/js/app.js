@@ -8,7 +8,7 @@ import { renderPipeline } from './modules/pipeline_core.js?v=RC2';
 import { renderDatasets } from './modules/dataset_view.js?v=RC2';
 import { renderProfile } from './modules/profile_view.js?v=RC2';
 import { GlobeView } from './modules/globe_view.js';
-import { ChatWidget } from './modules/chat_widget.js?v=RC5';
+import { ChatWidget } from './modules/chat_widget.js?v=RC10';
 
 console.log("🚀 APP.JS v50 STARTED - Sim Mode Active");
 

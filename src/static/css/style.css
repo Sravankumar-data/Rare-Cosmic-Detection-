@@ -1043,51 +1043,7 @@ body {
     border-bottom-right-radius: 6px;
 }
 
-/* Avatar Help Hint */
-.avatar-help-hint {
-    position: absolute;
-    top: 20px;
-    /* Above bot shoulder level */
-    left: 170px;
-    /* Clearly to the right */
-    background: rgba(0, 243, 255, 0.08);
-    border: 1px solid rgba(0, 243, 255, 0.2);
-    color: var(--primary-cyan);
-    padding: 2px 8px;
-    border-radius: 8px;
-    font-size: 0.58rem;
-    font-family: var(--font-mono);
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.5s ease;
-    animation: hintPulse 3s infinite ease-in-out;
-    box-shadow: 0 0 8px rgba(0, 243, 255, 0.1);
-    z-index: 10000;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.2px;
-    backdrop-filter: blur(2px);
-}
 
-#avatar-orb:hover .avatar-help-hint {
-    opacity: 1;
-    transform: translateY(-3px);
-}
-
-@keyframes hintPulse {
-
-    0%,
-    100% {
-        box-shadow: 0 0 5px rgba(0, 243, 255, 0.2);
-        background: rgba(0, 243, 255, 0.1);
-    }
-
-    50% {
-        box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
-        background: rgba(0, 243, 255, 0.2);
-    }
-}
 
 /* Settings Page Specifics */
 .settings-grid {
