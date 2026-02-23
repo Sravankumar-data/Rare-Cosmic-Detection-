@@ -3,14 +3,17 @@
 
 <head>
     <title>Redirecting...</title>
-    <meta http-equiv="refresh" content="0; url=login.html">
     <script>
-        window.location.href = "login.html";
+        if (localStorage.getItem("isAuthenticated")) {
+            window.location.href = "dashboard.html";
+        } else {
+            window.location.href = "login.html";
+        }
     </script>
 </head>
 
 <body>
-    <p>If you are not redirected automatically, follow this <a href="login.html">link to login</a>.</p>
+    <p>Redirecting to secure terminal...</p>
 </body>
 
 </html>

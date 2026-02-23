@@ -1208,14 +1208,14 @@ async def predict(request: PredictionRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# Serve the dashboard.html as the homepage
+# Serve index.html as the primary landing page (handles redirection)
 @app.get("/")
 async def read_root():
-    """Serve the 3D space explorer dashboard as homepage."""
-    dashboard_path = PROJECT_ROOT / "dashboard.html"
-    if not dashboard_path.exists():
-        raise HTTPException(status_code=404, detail="Dashboard not found")
-    return FileResponse(dashboard_path)
+    """Serve the landing/redirect page."""
+    index_path = PROJECT_ROOT / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Landing page not found")
+    return FileResponse(index_path)
 
 
 @app.get("/pipeline.html")
