@@ -1113,52 +1113,54 @@ async def generate_synthetic_data(request: SyntheticRequest):
 
 @app.post("/api/synthetic/generate_ai")
 async def generate_synthetic_data_ai(request: SyntheticAIRequest):
-    """Generate synthetic data from Natural Language Prompt using Gemini."""
-    import google.generativeai as genai
+    """Generate synthetic data from Natural Language Prompt using Groq."""
     from dotenv import load_dotenv
     
     # Load env vars
     load_dotenv(PROJECT_ROOT / ".env")
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = os.getenv("GROQ_API_KEY")
 
     if not api_key:
-        logger.warning("GEMINI_API_KEY not found. Using heuristic fallback.")
+        logger.warning("GROQ_API_KEY not found. Using heuristic fallback.")
         return await _generate_heuristic_fallback(request)
 
     try:
-        # Configure Gemini
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-flash-latest')
+        from groq import Groq
+        
+        client = Groq(api_key=api_key)
         
         # Construct Prompt for Structured Output
-        system_prompt = """
-        You are a Data Simulation Engineer. 
-        Analyze the user's request and extract simulation parameters for a light curve event.
+        system_prompt = """You are a Data Simulation Engineer. 
+Analyze the user's request and extract simulation parameters for a light curve event.
+
+OUTPUT FORMAT (JSON ONLY, no markdown, no explanation):
+{"event_type": "Supernova" or "Transit" or "Anomaly", "noise_level": 0.5, "amplitude": 5.0, "description": "Short summary"}
+
+RULES:
+- "Supernova" = explosion, burst, surge, bright, supernova.
+- "Transit" = dip, planet, crossing, shadow, transit.
+- "Anomaly" = weird, glitch, unknown, anomaly.
+- High noise: noisy, messy, rough. Low noise: clean, smooth.
+- High amplitude: massive, strong, huge. Low amplitude: faint, weak.
+Respond ONLY with the JSON object."""
         
-        OUTPUT FORMAT (JSON ONLY):
-        {
-            "event_type": "Supernova" | "Transit" | "Anomaly",
-            "noise_level": float (0.1 to 5.0, default 0.5),
-            "amplitude": float (1.0 to 50.0, default 5.0),
-            "description": "Short summary of what was generated"
-        }
+        response = client.chat.completions.create(
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": request.prompt}
+            ],
+            model="llama-3.3-70b-versatile",
+            max_tokens=150,
+            temperature=0.3
+        )
         
-        RULES:
-        - "Supernova" = explosion, burst, surge, bright.
-        - "Transit" = dip, planet, crossing, shadow.
-        - "Anomaly" = weird, glitch, unknown.
-        - High noise words: noisy, messy, rough.
-        - Low noise words: clean, smooth, clear.
-        - High amplitude words: massive, strong, huge.
-        - Low amplitude words: faint, weak, small.
-        """
-        
-        response = model.generate_content(f"{system_prompt}\n\nUSER REQUEST: {request.prompt}")
-        text = response.text.strip()
+        text = response.choices[0].message.content.strip()
         
         # Clean markdown code blocks if present
         if text.startswith("```json"):
             text = text[7:]
+        if text.startswith("```"):
+            text = text[3:]
         if text.endswith("```"):
             text = text[:-3]
             
@@ -1171,7 +1173,7 @@ async def generate_synthetic_data_ai(request: SyntheticAIRequest):
             float(params.get("amplitude", 5.0))
         )
         
-        logger.info(f"Gemini Generated: {params}")
+        logger.info(f"Groq Generated: {params}")
         
         return FileResponse(
             path=file_path, 
@@ -1179,8 +1181,11 @@ async def generate_synthetic_data_ai(request: SyntheticAIRequest):
             media_type='application/json'
         )
 
+    except ImportError:
+        logger.warning("Groq not installed. Using heuristic fallback.")
+        return await _generate_heuristic_fallback(request)
     except Exception as e:
-        logger.error(f"Gemini API failed: {e}. Falling back to heuristic.")
+        logger.error(f"Groq API failed: {e}. Falling back to heuristic.")
         return await _generate_heuristic_fallback(request)
 
 async def _generate_heuristic_fallback(request: SyntheticAIRequest):
